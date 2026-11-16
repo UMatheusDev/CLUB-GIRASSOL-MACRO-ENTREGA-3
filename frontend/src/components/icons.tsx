@@ -105,3 +105,22 @@ export function SearchIcon({ className }: IconProps) {
     </IconBase>
   )
 }
+
+export function ClockIcon({ className }: IconProps) {
+  return (
+    <IconBase className={className}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </IconBase>
+  )
+}
+
+export function ImageIcon({ className }: IconProps) {
+  return (
+    <IconBase className={className}>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+      <circle cx="9" cy="10" r="1.6" />
+      <path d="m5 17 4.5-4.5 3 3 2.5-2.5 4 4" />
+    </IconBase>
+  )
+}

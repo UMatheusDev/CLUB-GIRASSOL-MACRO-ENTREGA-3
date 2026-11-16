@@ -12,6 +12,7 @@ interface DataTableProps<T> {
   rows: T[]
   keyExtractor: (row: T) => string | number
   emptyMessage?: string
+  rowClassName?: (row: T) => string
 }
 
 export default function DataTable<T>({
@@ -19,6 +20,7 @@ export default function DataTable<T>({
   rows,
   keyExtractor,
   emptyMessage = 'Nenhum registro encontrado.',
+  rowClassName,
 }: DataTableProps<T>) {
   if (rows.length === 0) {
     return (
@@ -48,7 +50,12 @@ export default function DataTable<T>({
           {rows.map((row) => (
             <tr
               key={keyExtractor(row)}
-              className="border-b border-cream-100 last:border-0 hover:bg-cream-50"
+              className={[
+                'border-b border-cream-100 last:border-0 hover:bg-cream-50',
+                rowClassName ? rowClassName(row) : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
             >
               {columns.map((column) => (
                 <td

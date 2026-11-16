@@ -7,6 +7,7 @@ interface ModalProps {
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
+  size?: 'md' | 'lg'
 }
 
 export default function Modal({
@@ -15,6 +16,7 @@ export default function Modal({
   onClose,
   children,
   footer,
+  size = 'md',
 }: ModalProps) {
   useEffect(() => {
     if (!open) return
@@ -36,7 +38,13 @@ export default function Modal({
       aria-label={title}
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/40 p-4 backdrop-blur-sm"
     >
-      <div className="w-full max-w-lg rounded-3xl border border-cream-200 bg-white shadow-xl">
+      <div
+        className={[
+          'w-full rounded-3xl border border-cream-200 bg-white shadow-xl',
+          'max-h-[90vh] overflow-y-auto',
+          size === 'lg' ? 'max-w-2xl' : 'max-w-lg',
+        ].join(' ')}
+      >
         <div className="flex items-center justify-between gap-4 border-b border-cream-200 px-6 py-4">
           <h2 className="font-display text-xl text-seed-800">{title}</h2>
           <button

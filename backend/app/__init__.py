@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, send_from_directory
 from flask_cors import CORS
 
 from app.config import INSTANCE_DIR, get_config
@@ -28,5 +28,10 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.api.errors import register_error_handlers
 
     register_error_handlers(app)
+
+    @app.get("/storage/<path:filename>")
+    def storage_file(filename: str):
+        """Serve as fotos locais (products/...) para as miniaturas do frontend."""
+        return send_from_directory(app.config["STORAGE_PATH"], filename, max_age=86400)
 
     return app

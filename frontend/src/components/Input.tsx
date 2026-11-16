@@ -1,10 +1,11 @@
-import { useId, type InputHTMLAttributes, type Ref } from 'react'
+import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string
   hint?: string
   error?: string
   hideLabel?: boolean
+  prefixo?: ReactNode
   ref?: Ref<HTMLInputElement>
 }
 
@@ -13,6 +14,7 @@ export default function Input({
   hint,
   error,
   hideLabel = false,
+  prefixo,
   id,
   className = '',
   ref,
@@ -34,21 +36,29 @@ export default function Input({
       >
         {label}
       </label>
-      <input
-        id={inputId}
-        ref={ref}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        className={[
-          'w-full rounded-xl border bg-white px-4 py-2.5 text-sm text-ink-900 placeholder:text-ink-600/50',
-          'transition-colors focus:border-petal-500 focus:outline-none focus:ring-2 focus:ring-petal-500/20',
-          error ? 'border-rose-400' : 'border-cream-300',
-          className,
-        ]
-          .filter(Boolean)
-          .join(' ')}
-        {...props}
-      />
+      <div className="relative">
+        {prefixo ? (
+          <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-sm text-ink-600">
+            {prefixo}
+          </span>
+        ) : null}
+        <input
+          id={inputId}
+          ref={ref}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          className={[
+            'w-full rounded-xl border bg-white px-4 py-2.5 text-sm text-ink-900 placeholder:text-ink-600/50',
+            'transition-colors focus:border-petal-500 focus:outline-none focus:ring-2 focus:ring-petal-500/20',
+            error ? 'border-rose-400' : 'border-cream-300',
+            prefixo ? 'pl-11' : '',
+            className,
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          {...props}
+        />
+      </div>
       {error ? (
         <p id={`${inputId}-error`} className="text-xs text-rose-600">
           {error}
