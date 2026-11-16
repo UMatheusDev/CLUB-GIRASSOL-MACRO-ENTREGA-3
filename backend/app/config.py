@@ -31,6 +31,9 @@ class BaseConfig:
     JWT_ACCESS_TOKEN_EXPIRES = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRES", 8 * 3600))
     JWT_TOKEN_LOCATION = ["headers"]
 
+    # Fuso da loja em minutos em relacao ao UTC (Brasil: -180, sem horario de verao).
+    TIMEZONE_OFFSET_MINUTES = int(os.getenv("TIMEZONE_OFFSET_MINUTES", -180))
+
 
 class DevelopmentConfig(BaseConfig):
     DEBUG = True

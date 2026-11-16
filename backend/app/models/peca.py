@@ -5,6 +5,7 @@ from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.core.database import Base, TimestampMixin
+from app.utils.datetime import iso_utc
 from app.models.enums import StatusPeca, enum_column
 
 if TYPE_CHECKING:
@@ -84,7 +85,7 @@ class Peca(TimestampMixin, Base):
             "status": self.status.value,
             "comissao_loja": self.comissao_loja,
             "comissao_consignante": self.comissao_consignante,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "created_at": iso_utc(self.created_at),
         }
 
     def __repr__(self) -> str:

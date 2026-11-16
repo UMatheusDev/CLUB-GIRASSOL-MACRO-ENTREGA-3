@@ -4,6 +4,7 @@ from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base, TimestampMixin
+from app.utils.datetime import iso_utc
 
 if TYPE_CHECKING:
     from app.models.peca import Peca
@@ -34,7 +35,7 @@ class Consignante(TimestampMixin, Base):
             "telefone": self.telefone,
             "email": self.email,
             "endereco": self.endereco,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "created_at": iso_utc(self.created_at),
         }
 
     def __repr__(self) -> str:

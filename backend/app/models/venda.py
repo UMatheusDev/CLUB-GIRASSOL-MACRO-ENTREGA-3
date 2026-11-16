@@ -11,6 +11,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base, TimestampMixin
+from app.utils.datetime import iso_utc
 from app.models.enums import StatusVenda, enum_column
 
 if TYPE_CHECKING:
@@ -68,7 +69,7 @@ class Venda(TimestampMixin, Base):
             "comissao_loja_total": self.comissao_loja_total,
             "valor_consignantes_total": self.valor_consignantes_total,
             "status_venda": self.status_venda.value,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "created_at": iso_utc(self.created_at),
             "itens": [item.to_dict() for item in self.itens],
             "pagamentos": [pagamento.to_dict() for pagamento in self.pagamentos],
         }
