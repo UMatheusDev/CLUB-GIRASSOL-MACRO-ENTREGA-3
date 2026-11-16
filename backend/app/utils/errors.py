@@ -24,3 +24,10 @@ class NotFoundError(AppError):
     """Recurso inexistente."""
 
     status_code = 404
+
+
+class AuthenticationError(AppError):
+    """Credenciais inválidas."""
+
+    status_code = 401
+

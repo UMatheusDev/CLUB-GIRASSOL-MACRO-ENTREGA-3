@@ -27,6 +27,10 @@ class BaseConfig:
     STORAGE_PATH = os.getenv("STORAGE_PATH", str(STORAGE_DIR))
     MAX_CONTENT_LENGTH = int(os.getenv("MAX_CONTENT_LENGTH", 16 * 1024 * 1024))
 
+    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", SECRET_KEY)
+    JWT_ACCESS_TOKEN_EXPIRES = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRES", 8 * 3600))
+    JWT_TOKEN_LOCATION = ["headers"]
+
 
 class DevelopmentConfig(BaseConfig):
     DEBUG = True
@@ -37,6 +41,8 @@ class TestingConfig(BaseConfig):
     TESTING = True
     DEBUG = False
     ENVIRONMENT = "testing"
+    SECRET_KEY = "testing-only-secret-key-32-bytes-minimum"
+    JWT_SECRET_KEY = SECRET_KEY
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
 
 

@@ -1,11 +1,21 @@
 from io import BytesIO
 from pathlib import Path
 
+from PIL import Image
 from sqlalchemy import text
 
 from app.extensions import db
 
 CONSIGNANTE = {"nome": "Maria Silva", "cpf": "123.456.789-00"}
+
+
+def _imagem_bytes(
+    largura: int = 2000, altura: int = 1000, formato: str = "JPEG"
+) -> BytesIO:
+    buffer = BytesIO()
+    Image.new("RGB", (largura, altura), (200, 150, 80)).save(buffer, format=formato)
+    buffer.seek(0)
+    return buffer
 
 
 def _criar_consignante(client) -> int:
@@ -98,7 +108,7 @@ def test_consignante_inexistente_retorna_404(client):
     assert response.status_code == 404
 
 
-def test_upload_de_foto_multipart(client, app):
+def test_upload_de_foto_e_convertida_para_webp(client, app):
     consignante_id = _criar_consignante(client)
 
     response = client.post(
@@ -107,7 +117,7 @@ def test_upload_de_foto_multipart(client, app):
             "consignante_id": str(consignante_id),
             "valor_venda": "5000",
             "descricao": "Bolsa de couro",
-            "foto": (BytesIO(b"conteudo-fake-jpeg"), "bolsa.jpg"),
+            "foto": (_imagem_bytes(2000, 1000, "JPEG"), "bolsa.jpg"),
         },
         content_type="multipart/form-data",
     )
@@ -116,7 +126,34 @@ def test_upload_de_foto_multipart(client, app):
     foto_path = response.get_json()["data"]["foto_path"]
     assert foto_path is not None
     assert foto_path.startswith("products/")
-    assert (Path(app.config["STORAGE_PATH"]) / foto_path).is_file()
+    assert foto_path.endswith(".webp")
+
+    caminho = Path(app.config["STORAGE_PATH"]) / foto_path
+    assert caminho.is_file()
+
+    with Image.open(caminho) as imagem:
+        assert imagem.format == "WEBP"
+        assert imagem.mode == "RGB"
+        assert imagem.width == 1080
+        assert imagem.height == 540
+
+
+def test_foto_menor_que_1080_nao_e_ampliada(client, app):
+    consignante_id = _criar_consignante(client)
+
+    response = client.post(
+        "/api/pecas",
+        data={
+            "consignante_id": str(consignante_id),
+            "valor_venda": "5000",
+            "foto": (_imagem_bytes(300, 200, "PNG"), "pequena.png"),
+        },
+        content_type="multipart/form-data",
+    )
+
+    foto_path = response.get_json()["data"]["foto_path"]
+    with Image.open(Path(app.config["STORAGE_PATH"]) / foto_path) as imagem:
+        assert imagem.size == (300, 200)
 
 
 def test_rejeita_formato_de_foto_invalido(client):
@@ -134,6 +171,23 @@ def test_rejeita_formato_de_foto_invalido(client):
 
     assert response.status_code == 400
     assert "JPG" in response.get_json()["message"]
+
+
+def test_rejeita_imagem_falsa_com_extensao_permitida(client):
+    consignante_id = _criar_consignante(client)
+
+    response = client.post(
+        "/api/pecas",
+        data={
+            "consignante_id": str(consignante_id),
+            "valor_venda": "5000",
+            "foto": (BytesIO(b"nao-e-uma-imagem"), "falsa.jpg"),
+        },
+        content_type="multipart/form-data",
+    )
+
+    assert response.status_code == 400
+    assert "inválido" in response.get_json()["message"]
 
 
 def test_lista_pesquisa_e_filtros(client):
@@ -198,7 +252,7 @@ def test_exclui_peca_e_remove_foto(client, app):
         data={
             "consignante_id": str(consignante_id),
             "valor_venda": "5000",
-            "foto": (BytesIO(b"fake"), "peca.png"),
+            "foto": (_imagem_bytes(400, 300, "PNG"), "peca.png"),
         },
         content_type="multipart/form-data",
     ).get_json()["data"]

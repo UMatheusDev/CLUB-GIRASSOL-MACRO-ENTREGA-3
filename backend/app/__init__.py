@@ -13,6 +13,10 @@ def create_app(config_name: str | None = None) -> Flask:
 
     db.init_app(app)
 
+    from app.core.security import init_jwt
+
+    init_jwt(app)
+
     from app import models  # noqa: F401  (registra as tabelas no metadata)
 
     CORS(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})

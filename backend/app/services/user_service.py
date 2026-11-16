@@ -24,8 +24,8 @@ class UserService:
 
         if self.repository.exists():
             raise BusinessRuleError(
-                "Já existe um administrador cadastrado. "
-                "A criação inicial é permitida apenas uma vez."
+                "A configuração inicial já foi concluída. "
+                "Não é possível criar outro administrador."
             )
 
         try:
