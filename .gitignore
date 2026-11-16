@@ -1,0 +1,83 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ===== Ambientes virtuais =====
+.venv/
+venv/
+env/
+ENV/
+backend/.venv/
+backend/venv/
+
+# ===== Variaveis de ambiente / segredos =====
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ===== Flask =====
+instance/
+backend/instance/
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# ===== Banco e backups de producao (nunca versionar) =====
+backups/*
+!backups/.gitkeep
+*.bak
+*.zip
+
+# ===== Fotos / armazenamento local =====
+storage/products/*
+!storage/products/.gitkeep
+storage/backups/*
+!storage/backups/.gitkeep
+*.log
+
+# ===== Node / Frontend =====
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+
+# ===== Editores / SO =====
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
