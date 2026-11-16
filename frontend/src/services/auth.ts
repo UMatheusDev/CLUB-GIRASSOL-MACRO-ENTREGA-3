@@ -1,32 +1,25 @@
-export type AuthUser = {
-  id: number
-  username: string
+import { api } from './api'
+import type { AuthUser } from './session'
+
+export interface LoginResponse {
+  access_token: string
+  token_type: string
+  expires_in: number
+  user: AuthUser
 }
 
-const TOKEN_KEY = 'club-girassol.token'
-const USER_KEY = 'club-girassol.user'
-
-export function getToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY)
+interface ApiEnvelope<T> {
+  status: 'success' | 'error'
+  data: T
 }
 
-export function getStoredUser(): AuthUser | null {
-  const raw = localStorage.getItem(USER_KEY)
-  if (!raw) return null
-
-  try {
-    return JSON.parse(raw) as AuthUser
-  } catch {
-    return null
-  }
-}
-
-export function saveSession(token: string, user: AuthUser): void {
-  localStorage.setItem(TOKEN_KEY, token)
-  localStorage.setItem(USER_KEY, JSON.stringify(user))
-}
-
-export function clearSession(): void {
-  localStorage.removeItem(TOKEN_KEY)
-  localStorage.removeItem(USER_KEY)
+export async function loginRequest(
+  username: string,
+  password: string,
+): Promise<LoginResponse> {
+  const response = await api.post<ApiEnvelope<LoginResponse>>('/api/auth/login', {
+    username,
+    password,
+  })
+  return response.data.data
 }

@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-import { clearSession, getToken } from './auth'
+import { clearSession, getToken } from './session'
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? '',
@@ -18,7 +18,12 @@ api.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
     if (axios.isAxiosError(error) && error.response?.status === 401) {
+      const tinhaSessao = Boolean(getToken())
       clearSession()
+
+      if (tinhaSessao && !window.location.pathname.startsWith('/login')) {
+        window.location.assign('/login')
+      }
     }
     return Promise.reject(error)
   },

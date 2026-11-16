@@ -1,17 +1,21 @@
-import { useId, type InputHTMLAttributes } from 'react'
+import { useId, type InputHTMLAttributes, type Ref } from 'react'
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string
   hint?: string
   error?: string
+  hideLabel?: boolean
+  ref?: Ref<HTMLInputElement>
 }
 
 export default function Input({
   label,
   hint,
   error,
+  hideLabel = false,
   id,
   className = '',
+  ref,
   ...props
 }: InputProps) {
   const generatedId = useId()
@@ -22,12 +26,17 @@ export default function Input({
     <div className="space-y-1.5">
       <label
         htmlFor={inputId}
-        className="block text-xs font-medium tracking-wide text-seed-700 uppercase"
+        className={
+          hideLabel
+            ? 'sr-only'
+            : 'block text-xs font-medium tracking-wide text-seed-700 uppercase'
+        }
       >
         {label}
       </label>
       <input
         id={inputId}
+        ref={ref}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className={[

@@ -1,6 +1,6 @@
 import { createContext } from 'react'
 
-import type { AuthUser } from '../services/auth'
+import type { AuthUser } from '../services/session'
 
 export interface AuthContextValue {
   token: string | null

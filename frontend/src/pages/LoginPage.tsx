@@ -1,15 +1,65 @@
-import { Navigate } from 'react-router-dom'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { z } from 'zod'
 
+import Alert from '../components/Alert'
 import Button from '../components/Button'
 import Input from '../components/Input'
 import { SparkIcon } from '../components/icons'
 import { useAuth } from '../hooks/useAuth'
+import { loginRequest } from '../services/auth'
+import { getApiErrorMessage } from '../services/apiError'
+
+const schema = z.object({
+  username: z.string().trim().min(1, 'Informe o usuário.'),
+  password: z.string().min(1, 'Informe a senha.'),
+})
+
+type FormValues = z.infer<typeof schema>
 
 export default function LoginPage() {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, signIn } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [serverError, setServerError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { username: '', password: '' },
+  })
+
+  const redirectTo =
+    (location.state as { from?: string } | null)?.from ?? '/dashboard'
 
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />
+  }
+
+  async function onSubmit(values: FormValues) {
+    setSubmitting(true)
+    setServerError(null)
+
+    try {
+      const sessao = await loginRequest(values.username, values.password)
+      signIn(sessao.access_token, sessao.user)
+      navigate(redirectTo, { replace: true })
+    } catch (error) {
+      setServerError(
+        getApiErrorMessage(
+          error,
+          'Credenciais inválidas. Verifique usuário e senha.',
+        ),
+      )
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -26,33 +76,33 @@ export default function LoginPage() {
         Use as credenciais do administrador para acessar o painel de gestão.
       </p>
 
-      <form
-        className="mt-7 space-y-5"
-        onSubmit={(event) => event.preventDefault()}
-      >
+      <form className="mt-7 space-y-5" onSubmit={handleSubmit(onSubmit)} noValidate>
+        {serverError ? (
+          <Alert tone="error" title="Não foi possível entrar">
+            {serverError}
+          </Alert>
+        ) : null}
+
         <Input
           label="Usuário"
-          name="username"
           autoComplete="username"
           placeholder="seu.usuario"
+          error={errors.username?.message}
+          {...register('username')}
         />
         <Input
           label="Senha"
-          name="password"
           type="password"
           autoComplete="current-password"
           placeholder="••••••••"
+          error={errors.password?.message}
+          {...register('password')}
         />
 
-        <Button type="submit" fullWidth disabled>
-          Entrar
+        <Button type="submit" fullWidth disabled={submitting}>
+          {submitting ? 'Entrando...' : 'Entrar'}
         </Button>
       </form>
-
-      <p className="mt-5 rounded-xl border border-dashed border-cream-300 bg-cream-50 px-4 py-3 text-xs leading-relaxed text-ink-600">
-        A autenticação será conectada à API na próxima fase. Este formulário
-        ainda é apenas estrutural.
-      </p>
     </div>
   )
 }

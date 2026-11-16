@@ -6,7 +6,7 @@ import {
   getToken,
   saveSession,
   type AuthUser,
-} from '../services/auth'
+} from '../services/session'
 import { AuthContext, type AuthContextValue } from './auth-context'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
