@@ -9,6 +9,7 @@ import {
   LogoutIcon,
   MenuIcon,
   ReceiptIcon,
+  ReportIcon,
   TagIcon,
   UsersIcon,
   type IconProps,
@@ -26,6 +27,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/consignantes', label: 'Consignantes', icon: UsersIcon },
   { to: '/pecas', label: 'Peças', icon: TagIcon },
   { to: '/vendas', label: 'Vendas', icon: ReceiptIcon },
+  { to: '/relatorios', label: 'Relatórios', icon: ReportIcon },
 ]
 
 export default function AdminLayout() {

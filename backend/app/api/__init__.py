@@ -15,4 +15,13 @@ def exigir_autenticacao():
     return None
 
 
-from app.api import auth, consignantes, dashboard, health, pecas, users, vendas  # noqa: E402,F401
+from app.api import (  # noqa: E402,F401
+    auth,
+    consignantes,
+    dashboard,
+    health,
+    pecas,
+    relatorios,
+    users,
+    vendas,
+)

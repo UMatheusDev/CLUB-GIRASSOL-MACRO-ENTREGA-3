@@ -142,3 +142,11 @@ export function TrophyIcon({ className }: IconProps) {
     </IconBase>
   )
 }
+export function ReportIcon({ className }: IconProps) {
+  return (
+    <IconBase className={className}>
+      <path d="M7 3.5h7.5L19 8v12.5H7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1Z" />
+      <path d="M14.5 3.5V8H19M9.5 12h6M9.5 15.5h6M9.5 19h3.5" />
+    </IconBase>
+  )
+}
