@@ -21,4 +21,8 @@ def create_app(config_name: str | None = None) -> Flask:
 
     app.register_blueprint(api_bp, url_prefix="/api")
 
+    from app.api.errors import register_error_handlers
+
+    register_error_handlers(app)
+
     return app

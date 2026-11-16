@@ -26,5 +26,16 @@ class Consignante(TimestampMixin, Base):
         lazy="selectin",
     )
 
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "nome": self.nome,
+            "cpf": self.cpf,
+            "telefone": self.telefone,
+            "email": self.email,
+            "endereco": self.endereco,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
+
     def __repr__(self) -> str:
         return f"<Consignante id={self.id} nome={self.nome!r}>"
