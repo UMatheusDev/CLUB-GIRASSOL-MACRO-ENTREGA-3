@@ -1,0 +1,86 @@
+import { Outlet } from 'react-router-dom'
+
+import girassol from '../assets/girassol.svg'
+import SunflowerMark from '../components/SunflowerMark'
+
+const DESTAQUES = [
+  'Consignação organizada por peça e consignante',
+  'Vendas com comissões calculadas em centavos',
+  'Fotos otimizadas para backup leve e seguro',
+]
+
+export default function AuthLayout() {
+  return (
+    <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-seed-800 px-12 py-12 text-cream-100 lg:flex">
+        <div className="pointer-events-none absolute -top-28 -left-24 h-72 w-72 rounded-full bg-petal-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute -right-32 -bottom-32 h-80 w-80 rounded-full bg-petal-400/10 blur-3xl" />
+        <img
+          src={girassol}
+          alt=""
+          className="pointer-events-none absolute -right-14 -bottom-16 w-72 opacity-10"
+        />
+
+        <div className="relative flex items-center gap-3">
+          <SunflowerMark className="h-11 w-11" />
+          <span className="leading-tight">
+            <span className="block font-display text-lg tracking-[0.2em] uppercase">
+              Club Girassol
+            </span>
+            <span className="block text-[0.64rem] tracking-[0.24em] text-petal-300 uppercase">
+              Brechó &amp; Consignação
+            </span>
+          </span>
+        </div>
+
+        <div className="relative max-w-md">
+          <p className="text-[0.68rem] tracking-[0.24em] text-petal-300 uppercase">
+            Sistema interno
+          </p>
+          <h2 className="mt-4 font-display text-4xl leading-tight text-cream-50">
+            Cuidado com cada peça, clareza em cada conta.
+          </h2>
+          <p className="mt-4 text-sm leading-relaxed text-cream-100/70">
+            O painel do Club Girassol reúne consignantes, peças e vendas em um
+            só lugar — com a elegância que o brechó merece.
+          </p>
+
+          <ul className="mt-10 space-y-3">
+            {DESTAQUES.map((item) => (
+              <li key={item} className="flex items-start gap-3 text-sm text-cream-100/75">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-petal-400" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <p className="relative text-[0.65rem] tracking-[0.18em] text-cream-100/35 uppercase">
+          v0.5 · fundação do novo sistema
+        </p>
+      </aside>
+
+      <div className="flex items-center justify-center bg-cream-50 px-5 py-12 sm:px-10">
+        <div className="w-full max-w-md">
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <SunflowerMark className="h-10 w-10" />
+            <span className="leading-tight">
+              <span className="block font-display text-base tracking-[0.18em] text-seed-800 uppercase">
+                Club Girassol
+              </span>
+              <span className="block text-[0.62rem] tracking-[0.2em] text-seed-600 uppercase">
+                Brechó &amp; Consignação
+              </span>
+            </span>
+          </div>
+
+          <Outlet />
+
+          <p className="mt-8 text-center text-[0.65rem] tracking-[0.16em] text-ink-600 uppercase">
+            Acesso restrito à equipe do Club Girassol
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}

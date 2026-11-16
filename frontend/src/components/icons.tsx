@@ -1,0 +1,98 @@
+import type { ReactNode } from 'react'
+
+export type IconProps = {
+  className?: string
+}
+
+function IconBase({
+  className = 'h-5 w-5',
+  children,
+}: IconProps & { children: ReactNode }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      {children}
+    </svg>
+  )
+}
+
+export function DashboardIcon({ className }: IconProps) {
+  return (
+    <IconBase className={className}>
+      <rect x="3" y="3" width="7" height="8" rx="1.6" />
+      <rect x="14" y="3" width="7" height="5" rx="1.6" />
+      <rect x="14" y="11" width="7" height="10" rx="1.6" />
+      <rect x="3" y="14" width="7" height="7" rx="1.6" />
+    </IconBase>
+  )
+}
+
+export function UsersIcon({ className }: IconProps) {
+  return (
+    <IconBase className={className}>
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3.5 20c.5-3.2 2.8-5 5.5-5s5 1.8 5.5 5" />
+      <path d="M16 5.5a3 3 0 0 1 0 5.8" />
+      <path d="M17.5 15c1.8.5 3 2.2 3.2 4.5" />
+    </IconBase>
+  )
+}
+
+export function TagIcon({ className }: IconProps) {
+  return (
+    <IconBase className={className}>
+      <path d="M20.6 13.3 13.4 20.5a2 2 0 0 1-2.8 0l-7-7a2 2 0 0 1-.6-1.4V4.5a1.5 1.5 0 0 1 1.5-1.5h7.6a2 2 0 0 1 1.4.6l7.1 7.1a2 2 0 0 1 0 2.6Z" />
+      <circle cx="7.5" cy="7.5" r="1.4" />
+    </IconBase>
+  )
+}
+
+export function ReceiptIcon({ className }: IconProps) {
+  return (
+    <IconBase className={className}>
+      <path d="M6 3h12a1 1 0 0 1 1 1v17l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21V4a1 1 0 0 1 1-1Z" />
+      <path d="M9 8h6M9 12h6M9 16h3" />
+    </IconBase>
+  )
+}
+
+export function MenuIcon({ className }: IconProps) {
+  return (
+    <IconBase className={className}>
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </IconBase>
+  )
+}
+
+export function CloseIcon({ className }: IconProps) {
+  return (
+    <IconBase className={className}>
+      <path d="M6 6l12 12M18 6 6 18" />
+    </IconBase>
+  )
+}
+
+export function LogoutIcon({ className }: IconProps) {
+  return (
+    <IconBase className={className}>
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <path d="M16 17l5-5-5-5M21 12H9" />
+    </IconBase>
+  )
+}
+
+export function SparkIcon({ className }: IconProps) {
+  return (
+    <IconBase className={className}>
+      <path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8" />
+    </IconBase>
+  )
+}

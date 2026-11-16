@@ -7,17 +7,23 @@
   --color-cream-50: #fdfaf4;
   --color-cream-100: #f7f0e2;
   --color-cream-200: #efe4cf;
+  --color-cream-300: #e4d6bd;
 
+  --color-petal-200: #fbe7bd;
   --color-petal-300: #f6d38a;
   --color-petal-400: #eebd5c;
   --color-petal-500: #e0a233;
   --color-petal-600: #c7861f;
+  --color-petal-700: #a86a12;
 
+  --color-seed-500: #8a6340;
   --color-seed-600: #6d4a2c;
   --color-seed-700: #553823;
   --color-seed-800: #3d2819;
 
+  --color-ink-600: #5b5048;
   --color-ink-700: #3a322b;
+  --color-ink-800: #2c241d;
   --color-ink-900: #221c17;
 }
 
