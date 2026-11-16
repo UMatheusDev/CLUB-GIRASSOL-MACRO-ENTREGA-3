@@ -60,6 +60,19 @@ class Venda(TimestampMixin, Base):
         lazy="selectin",
     )
 
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "identificador_grupo": self.identificador_grupo,
+            "valor_total": self.valor_total,
+            "comissao_loja_total": self.comissao_loja_total,
+            "valor_consignantes_total": self.valor_consignantes_total,
+            "status_venda": self.status_venda.value,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "itens": [item.to_dict() for item in self.itens],
+            "pagamentos": [pagamento.to_dict() for pagamento in self.pagamentos],
+        }
+
     def __repr__(self) -> str:
         return f"<Venda id={self.id} grupo={self.identificador_grupo!r}>"
 
@@ -97,6 +110,15 @@ class VendaItem(Base):
 
     venda: Mapped["Venda"] = relationship(back_populates="itens")
     peca: Mapped["Peca"] = relationship(back_populates="venda_itens")
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "peca_id": self.peca_id,
+            "valor_vendido": self.valor_vendido,
+            "comissao_loja": self.comissao_loja,
+            "comissao_consignante": self.comissao_consignante,
+        }
 
     def __repr__(self) -> str:
         return f"<VendaItem id={self.id} venda_id={self.venda_id} peca_id={self.peca_id}>"

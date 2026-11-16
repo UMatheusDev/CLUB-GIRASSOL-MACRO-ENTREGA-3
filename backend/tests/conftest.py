@@ -5,8 +5,9 @@ from app.extensions import db
 
 
 @pytest.fixture()
-def app():
+def app(tmp_path):
     application = create_app("testing")
+    application.config["STORAGE_PATH"] = str(tmp_path / "storage")
     with application.app_context():
         db.create_all()
         yield application

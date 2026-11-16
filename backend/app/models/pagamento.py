@@ -32,6 +32,13 @@ class Pagamento(Base):
 
     venda: Mapped["Venda"] = relationship(back_populates="pagamentos")
 
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "forma_pagamento": self.forma_pagamento.value,
+            "valor": self.valor,
+        }
+
     def __repr__(self) -> str:
         return (
             f"<Pagamento id={self.id} venda_id={self.venda_id} "

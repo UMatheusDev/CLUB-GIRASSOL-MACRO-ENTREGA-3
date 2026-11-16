@@ -69,5 +69,23 @@ class Peca(TimestampMixin, Base):
             raise ValueError("codigo da peca deve seguir o formato CG-####")
         return codigo_normalizado
 
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "codigo": self.codigo,
+            "consignante_id": self.consignante_id,
+            "foto_path": self.foto_path,
+            "descricao": self.descricao,
+            "categoria": self.categoria,
+            "marca": self.marca,
+            "tamanho": self.tamanho,
+            "cor": self.cor,
+            "valor_venda": self.valor_venda,
+            "status": self.status.value,
+            "comissao_loja": self.comissao_loja,
+            "comissao_consignante": self.comissao_consignante,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
+
     def __repr__(self) -> str:
         return f"<Peca id={self.id} codigo={self.codigo!r}>"

@@ -1,11 +1,54 @@
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.models.peca import Peca
+from app.models.venda import VendaItem
 
 
 class PecaRepository:
-    """Consultas de Peca usadas por outras regras de negócio."""
+    """Acesso a dados de Peca. Sem regras de negócio."""
+
+    def create(self, peca: Peca) -> Peca:
+        db.session.add(peca)
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            raise
+        db.session.refresh(peca)
+        return peca
+
+    def save(self, peca: Peca) -> Peca:
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            raise
+        db.session.refresh(peca)
+        return peca
+
+    def delete(self, peca: Peca) -> None:
+        db.session.delete(peca)
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            raise
+
+    def get_by_id(self, peca_id: int) -> Peca | None:
+        return db.session.get(Peca, peca_id)
+
+    def list_codigos(self) -> list[str]:
+        return list(db.session.scalars(select(Peca.codigo)).all())
+
+    def count_venda_itens(self, peca_id: int) -> int:
+        total = db.session.scalar(
+            select(func.count())
+            .select_from(VendaItem)
+            .where(VendaItem.peca_id == peca_id)
+        )
+        return int(total or 0)
 
     def count_by_consignante(self, consignante_id: int) -> int:
         total = db.session.scalar(
@@ -14,3 +57,27 @@ class PecaRepository:
             .where(Peca.consignante_id == consignante_id)
         )
         return int(total or 0)
+
+    def list_all(
+        self,
+        busca: str | None = None,
+        status: str | None = None,
+        consignante_id: int | None = None,
+    ) -> list[Peca]:
+        query = select(Peca)
+        if busca:
+            termo = f"%{busca.strip()}%"
+            query = query.where(
+                or_(
+                    Peca.codigo.ilike(termo),
+                    Peca.descricao.ilike(termo),
+                    Peca.marca.ilike(termo),
+                    Peca.categoria.ilike(termo),
+                )
+            )
+        if status:
+            query = query.where(Peca.status == status)
+        if consignante_id is not None:
+            query = query.where(Peca.consignante_id == consignante_id)
+        query = query.order_by(Peca.codigo)
+        return list(db.session.scalars(query).all())
