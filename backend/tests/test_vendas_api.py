@@ -214,3 +214,22 @@ def test_repositorio_faz_rollback_em_falha_de_commit(client):
     assert db.session.query(Venda).count() == 0
     assert db.session.query(VendaItem).count() == 0
     assert db.session.get(Peca, peca["id"]).status.value == "Disponivel"
+
+def test_lista_vendas_com_itens_e_pagamentos(client):
+    consignante_id = _criar_consignante(client)
+    peca = _criar_peca(client, consignante_id, 5000)
+    criada = _vender(
+        client, [peca["id"]], [{"forma_pagamento": "Pix", "valor": 5000}]
+    ).get_json()["data"]
+
+    response = client.get("/api/vendas")
+
+    assert response.status_code == 200
+    vendas = response.get_json()["data"]
+    assert len(vendas) == 1
+    venda = vendas[0]
+    assert venda["identificador_grupo"] == criada["identificador_grupo"]
+    assert venda["valor_total"] == 5000
+    assert venda["itens"][0]["peca"]["codigo"] == "CG-0001"
+    assert venda["itens"][0]["peca"]["consignante"] == "Maria Silva"
+    assert venda["pagamentos"][0]["forma_pagamento"] == "Pix"

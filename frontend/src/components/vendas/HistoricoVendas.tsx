@@ -1,0 +1,257 @@
+import { useState } from 'react'
+
+import type { StatusVenda, Venda } from '../../services/vendas'
+import { formatarMoeda } from '../../utils/money'
+import { dividirValor, rotuloForma } from '../../utils/vendas'
+import Alert from '../Alert'
+import Card from '../Card'
+import { ClockIcon } from '../icons'
+
+const ESTILOS_STATUS: Record<StatusVenda, string> = {
+  Concluida: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+  Cancelada: 'border-rose-200 bg-rose-50 text-rose-800',
+}
+
+const ROTULOS_STATUS: Record<StatusVenda, string> = {
+  Concluida: 'Concluída',
+  Cancelada: 'Cancelada',
+}
+
+function formatarDataHora(iso: string | null): string {
+  if (!iso) return '—'
+  const data = new Date(iso)
+  if (Number.isNaN(data.getTime())) return '—'
+  return data.toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+interface HistoricoVendasProps {
+  vendas: Venda[]
+  carregando: boolean
+  erro: string | null
+}
+
+export default function HistoricoVendas({
+  vendas,
+  carregando,
+  erro,
+}: HistoricoVendasProps) {
+  const [expandida, setExpandida] = useState<number | null>(null)
+
+  if (carregando) {
+    return (
+      <p className="animate-pulse rounded-2xl border border-dashed border-cream-300 px-4 py-10 text-center text-sm text-ink-600">
+        Carregando histórico de vendas...
+      </p>
+    )
+  }
+
+  if (erro) {
+    return (
+      <Alert tone="error" title="Erro ao carregar o histórico">
+        {erro}
+      </Alert>
+    )
+  }
+
+  if (vendas.length === 0) {
+    return (
+      <div className="flex flex-col items-center rounded-2xl border border-dashed border-cream-300 px-6 py-14 text-center">
+        <ClockIcon className="h-6 w-6 text-seed-500" />
+        <h2 className="mt-3 font-display text-xl text-seed-800">
+          Nenhuma venda registrada
+        </h2>
+        <p className="mt-2 max-w-md text-sm text-ink-600">
+          As vendas concluídas no PDV aparecerão aqui com detalhes de peças,
+          comissões e formas de pagamento.
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <Card className="p-0">
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-cream-200">
+              {['Data', 'Grupo', 'Total', 'Pagamentos', 'Status', ''].map(
+                (titulo, indice) => (
+                  <th
+                    key={`${titulo}-${indice}`}
+                    scope="col"
+                    className="px-4 py-3 text-xs font-medium tracking-[0.12em] text-seed-600 uppercase"
+                  >
+                    {titulo}
+                  </th>
+                ),
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {vendas.map((venda) => {
+              const aberta = expandida === venda.id
+              const pagamentos = venda.pagamentos
+                .map(
+                  (pagamento) =>
+                    `${rotuloForma(pagamento.forma_pagamento)} ${formatarMoeda(pagamento.valor)}`,
+                )
+                .join(' + ')
+
+              return (
+                <VendaLinha
+                  key={venda.id}
+                  venda={venda}
+                  pagamentos={pagamentos}
+                  aberta={aberta}
+                  onToggle={() => setExpandida(aberta ? null : venda.id)}
+                />
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  )
+}
+
+interface VendaLinhaProps {
+  venda: Venda
+  pagamentos: string
+  aberta: boolean
+  onToggle: () => void
+}
+
+function VendaLinha({ venda, pagamentos, aberta, onToggle }: VendaLinhaProps) {
+  return (
+    <>
+      <tr className="border-b border-cream-100 last:border-0 hover:bg-cream-50">
+        <td className="px-4 py-3 whitespace-nowrap">
+          {formatarDataHora(venda.created_at)}
+        </td>
+        <td className="px-4 py-3">
+          <span className="font-mono text-xs" title={venda.identificador_grupo}>
+            {venda.identificador_grupo.slice(0, 8)}…
+          </span>
+        </td>
+        <td className="px-4 py-3 font-medium whitespace-nowrap text-seed-800 tabular-nums">
+          {formatarMoeda(venda.valor_total)}
+        </td>
+        <td className="px-4 py-3 text-xs text-ink-600">{pagamentos || '—'}</td>
+        <td className="px-4 py-3">
+          <span
+            className={[
+              'inline-flex rounded-full border px-2.5 py-0.5 text-[0.65rem] font-medium tracking-wide',
+              ESTILOS_STATUS[venda.status_venda],
+            ].join(' ')}
+          >
+            {ROTULOS_STATUS[venda.status_venda]}
+          </span>
+        </td>
+        <td className="px-4 py-3 text-right">
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={aberta}
+            className="text-xs font-medium text-seed-600 hover:text-petal-700"
+          >
+            {aberta ? 'Recolher' : 'Detalhes'}
+          </button>
+        </td>
+      </tr>
+
+      {aberta ? (
+        <tr className="border-b border-cream-100 bg-cream-50/60">
+          <td colSpan={6} className="px-4 py-4">
+            <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+              <div className="overflow-hidden rounded-xl border border-cream-200 bg-white">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-cream-200 text-[0.6rem] tracking-[0.1em] text-seed-600 uppercase">
+                      <th className="px-3 py-2">Peça</th>
+                      <th className="px-3 py-2">Consignante</th>
+                      <th className="px-3 py-2 text-right">Vendido</th>
+                      <th className="px-3 py-2 text-right">Loja</th>
+                      <th className="px-3 py-2 text-right">Consignante</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {venda.itens.map((item) => {
+                      const divisao = dividirValor(
+                        item.valor_vendido,
+                        item.comissao_consignante,
+                      )
+                      return (
+                        <tr
+                          key={item.id}
+                          className="border-b border-cream-100 last:border-0"
+                        >
+                          <td className="px-3 py-2">
+                            <span className="font-mono text-[0.65rem] text-seed-600">
+                              {item.peca?.codigo ?? `#${item.peca_id}`}
+                            </span>
+                            <span className="block text-ink-900">
+                              {item.peca?.descricao || 'Sem descrição'}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2">
+                            {item.peca?.consignante ?? '—'}
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums">
+                            {formatarMoeda(item.valor_vendido)}
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums">
+                            {formatarMoeda(divisao.loja)}
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums">
+                            {formatarMoeda(divisao.consignante)}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="space-y-2 rounded-xl border border-cream-200 bg-white p-4 text-xs">
+                <p className="text-[0.62rem] tracking-[0.14em] text-seed-600 uppercase">
+                  Resumo do grupo
+                </p>
+                <div className="flex items-center justify-between">
+                  <span className="text-ink-600">Total</span>
+                  <span className="tabular-nums text-seed-800">
+                    {formatarMoeda(venda.valor_total)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-ink-600">Comissão loja</span>
+                  <span className="tabular-nums">
+                    {formatarMoeda(venda.comissao_loja_total)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-ink-600">Total consignantes</span>
+                  <span className="tabular-nums">
+                    {formatarMoeda(venda.valor_consignantes_total)}
+                  </span>
+                </div>
+                <div className="border-t border-cream-200 pt-2">
+                  <p className="text-ink-600">Pagamentos</p>
+                  <p className="mt-1 leading-relaxed">{pagamentos || '—'}</p>
+                </div>
+                <p className="pt-1 font-mono text-[0.6rem] break-all text-ink-600">
+                  {venda.identificador_grupo}
+                </p>
+              </div>
+            </div>
+          </td>
+        </tr>
+      ) : null}
+    </>
+  )
+}

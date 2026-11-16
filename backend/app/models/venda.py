@@ -112,12 +112,24 @@ class VendaItem(Base):
     peca: Mapped["Peca"] = relationship(back_populates="venda_itens")
 
     def to_dict(self) -> dict:
+        peca = self.peca
         return {
             "id": self.id,
             "peca_id": self.peca_id,
             "valor_vendido": self.valor_vendido,
             "comissao_loja": self.comissao_loja,
             "comissao_consignante": self.comissao_consignante,
+            "peca": (
+                {
+                    "codigo": peca.codigo,
+                    "descricao": peca.descricao,
+                    "consignante": (
+                        peca.consignante.nome if peca.consignante else None
+                    ),
+                }
+                if peca is not None
+                else None
+            ),
         }
 
     def __repr__(self) -> str:

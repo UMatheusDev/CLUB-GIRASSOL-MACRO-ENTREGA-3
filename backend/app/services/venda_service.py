@@ -44,6 +44,9 @@ class VendaService:
     ) -> None:
         self.venda_repository = venda_repository or VendaRepository()
 
+    def listar(self) -> list[Venda]:
+        return self.venda_repository.list_all()
+
     def realizar_venda(self, peca_ids: object, pagamentos: object) -> Venda:
         ids = self._normalizar_ids(peca_ids)
         pagamentos_validos = self._normalizar_pagamentos(pagamentos)

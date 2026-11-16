@@ -1,8 +1,9 @@
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from app.extensions import db
 from app.models.peca import Peca
-from app.models.venda import Venda
+from app.models.venda import Venda, VendaItem
 
 
 class VendaRepository:
@@ -11,6 +12,19 @@ class VendaRepository:
     def get_pecas_por_ids(self, peca_ids: list[int]) -> list[Peca]:
         # FOR UPDATE é ignorado pelo SQLite e passa a proteger no PostgreSQL.
         stmt = select(Peca).where(Peca.id.in_(peca_ids)).with_for_update()
+        return list(db.session.scalars(stmt).all())
+
+    def list_all(self) -> list[Venda]:
+        stmt = (
+            select(Venda)
+            .options(
+                selectinload(Venda.itens)
+                .selectinload(VendaItem.peca)
+                .selectinload(Peca.consignante),
+                selectinload(Venda.pagamentos),
+            )
+            .order_by(Venda.created_at.desc(), Venda.id.desc())
+        )
         return list(db.session.scalars(stmt).all())
 
     def registrar_venda(self, venda: Venda) -> Venda:

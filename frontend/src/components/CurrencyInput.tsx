@@ -14,6 +14,7 @@ export interface CurrencyInputProps
   onValueChange: (valor: string) => void
   error?: string
   hint?: string
+  hideLabel?: boolean
   ref?: Ref<HTMLInputElement>
 }
 
@@ -23,6 +24,7 @@ export default function CurrencyInput({
   onValueChange,
   error,
   hint,
+  hideLabel,
   ref,
   ...props
 }: CurrencyInputProps) {
@@ -33,6 +35,7 @@ export default function CurrencyInput({
       onChange={(event) => onValueChange(formatarValorInput(event.target.value))}
       error={error}
       hint={hint}
+      hideLabel={hideLabel}
       inputMode="numeric"
       placeholder="0,00"
       prefixo="R$"
