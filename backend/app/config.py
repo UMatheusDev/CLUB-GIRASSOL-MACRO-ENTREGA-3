@@ -30,6 +30,30 @@ class BaseConfig:
     BACKUP_RETENCAO = int(os.getenv("BACKUP_RETENCAO", "3"))
     MAX_CONTENT_LENGTH = int(os.getenv("MAX_CONTENT_LENGTH", 16 * 1024 * 1024))
 
+    # Google Drive (backup adicional em nuvem)
+    GOOGLE_DRIVE_FOLDER_ID = os.getenv("GOOGLE_DRIVE_FOLDER_ID", "")
+    GOOGLE_DRIVE_CREDENTIALS_FILE = os.getenv(
+        "GOOGLE_DRIVE_CREDENTIALS_FILE",
+        str(BASE_DIR / "credentials" / "service_account.json"),
+    )
+    GOOGLE_DRIVE_TOKEN_FILE = os.getenv(
+        "GOOGLE_DRIVE_TOKEN_FILE",
+        str(INSTANCE_DIR / "google_drive_token.json"),
+    )
+    GOOGLE_DRIVE_MANIFEST_PATH = os.getenv(
+        "GOOGLE_DRIVE_MANIFEST_PATH",
+        str(INSTANCE_DIR / "google_drive_manifest.json"),
+    )
+    GOOGLE_DRIVE_AUTO_SYNC = (
+        os.getenv("GOOGLE_DRIVE_AUTO_SYNC", "false").lower() == "true"
+    )
+    GOOGLE_DRIVE_SYNC_ON_STARTUP = (
+        os.getenv("GOOGLE_DRIVE_SYNC_ON_STARTUP", "false").lower() == "true"
+    )
+    GOOGLE_DRIVE_INTERVAL_SECONDS = int(
+        os.getenv("GOOGLE_DRIVE_INTERVAL_SECONDS", "600")
+    )
+
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", SECRET_KEY)
     JWT_ACCESS_TOKEN_EXPIRES = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRES", 8 * 3600))
     JWT_TOKEN_LOCATION = ["headers"]

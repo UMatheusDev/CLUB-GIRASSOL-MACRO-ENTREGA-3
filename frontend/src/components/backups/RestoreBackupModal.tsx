@@ -40,8 +40,8 @@ export default function RestoreBackupModal({
       aria-label="Confirmar restauração do banco"
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/60 p-4 backdrop-blur-sm"
     >
-      <div className="w-full max-w-lg overflow-hidden rounded-3xl border-2 border-rose-300 bg-white shadow-2xl">
-        <div className="bg-rose-600 px-6 py-5 text-white">
+      <div className="w-full max-w-lg overflow-hidden rounded-3xl border-2 border-danger-600/30 bg-white shadow-2xl">
+        <div className="bg-danger-600 px-6 py-5 text-white">
           <p className="text-[0.62rem] tracking-[0.2em] uppercase opacity-80">
             Ação destrutiva
           </p>

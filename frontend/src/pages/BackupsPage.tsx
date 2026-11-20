@@ -7,7 +7,7 @@ import Card from '../components/Card'
 import DataTable, { type Column } from '../components/DataTable'
 import PageHeader from '../components/PageHeader'
 import RestoreBackupModal from '../components/backups/RestoreBackupModal'
-import { DatabaseIcon } from '../components/icons'
+import { CloudIcon, DatabaseIcon } from '../components/icons'
 import {
   criarBackup,
   listarBackups,
@@ -16,6 +16,11 @@ import {
   type TipoBackup,
 } from '../services/backups'
 import { getApiErrorMessage } from '../services/apiError'
+import {
+  obterStatusDrive,
+  sincronizarComDrive,
+  type DriveStatus,
+} from '../services/googleDrive'
 
 const ROTULOS_TIPO: Record<TipoBackup, string> = {
   manual: 'Manual',
@@ -49,6 +54,22 @@ function formatarTamanho(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2).replace('.', ',')} MB`
 }
 
+const ROTULOS_DRIVE: Record<DriveStatus['estado'], string> = {
+  pronto: 'Pronto',
+  sincronizando: 'Sincronizando...',
+  sucesso: 'Sincronizado',
+  erro: 'Erro',
+  nao_configurado: 'Não configurado',
+}
+
+const ESTILOS_DRIVE: Record<DriveStatus['estado'], string> = {
+  pronto: 'border-cream-300 bg-cream-100 text-seed-700',
+  sincronizando: 'border-petal-300 bg-petal-200/50 text-seed-800',
+  sucesso: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+  erro: 'border-rose-200 bg-rose-50 text-rose-800',
+  nao_configurado: 'border-cream-300 bg-cream-100 text-ink-600',
+}
+
 export default function BackupsPage() {
   const [backups, setBackups] = useState<Backup[]>([])
   const [carregando, setCarregando] = useState(true)
@@ -63,6 +84,56 @@ export default function BackupsPage() {
   const [modalAberto, setModalAberto] = useState(false)
   const [restaurando, setRestaurando] = useState(false)
   const [erroRestauracao, setErroRestauracao] = useState<string | null>(null)
+
+  const [driveStatus, setDriveStatus] = useState<DriveStatus | null>(null)
+  const [carregandoDrive, setCarregandoDrive] = useState(true)
+  const [erroDrive, setErroDrive] = useState<string | null>(null)
+  const [sincronizandoDrive, setSincronizandoDrive] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    obterStatusDrive(controller.signal)
+      .then((status) => {
+        if (controller.signal.aborted) return
+        setDriveStatus(status)
+        setErroDrive(null)
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted || axios.isCancel(error)) return
+        setErroDrive(
+          getApiErrorMessage(
+            error,
+            'Não foi possível consultar o status do Google Drive.',
+          ),
+        )
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setCarregandoDrive(false)
+      })
+
+    return () => controller.abort()
+  }, [])
+
+  useEffect(() => {
+    if (driveStatus?.estado !== 'sincronizando') return
+
+    const timer = setInterval(() => {
+      obterStatusDrive()
+        .then((status) => {
+          setDriveStatus(status)
+          if (status.estado !== 'sincronizando') {
+            setSincronizandoDrive(false)
+            setVersao((atual) => atual + 1)
+          }
+        })
+        .catch(() => {
+          /* mantém o último status enquanto tenta novamente */
+        })
+    }, 2500)
+
+    return () => clearInterval(timer)
+  }, [driveStatus?.estado])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -113,6 +184,28 @@ export default function BackupsPage() {
       setErro(getApiErrorMessage(error, 'Não foi possível gerar o backup.'))
     } finally {
       setGerando(false)
+    }
+  }
+
+  async function sincronizarAgora() {
+    setErroDrive(null)
+    setSincronizandoDrive(true)
+    try {
+      const resultado = await sincronizarComDrive()
+      setDriveStatus(resultado.status)
+    } catch (error) {
+      setErroDrive(
+        getApiErrorMessage(
+          error,
+          'Não foi possível iniciar a sincronização com o Google Drive.',
+        ),
+      )
+      obterStatusDrive()
+        .then((status) => {
+          setDriveStatus(status)
+          setSincronizandoDrive(status.estado === 'sincronizando')
+        })
+        .catch(() => setSincronizandoDrive(false))
     }
   }
 
@@ -203,6 +296,9 @@ export default function BackupsPage() {
       ),
     },
   ]
+
+  const driveRodando =
+    sincronizandoDrive || driveStatus?.estado === 'sincronizando'
 
   return (
     <div className="space-y-6">
@@ -327,6 +423,133 @@ export default function BackupsPage() {
           </Card>
         </div>
       </div>
+
+      <Card className="p-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cream-200 px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-cream-100 text-seed-600">
+              <CloudIcon className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="font-display text-lg text-seed-800">
+                Sincronização em Nuvem
+              </h2>
+              <p className="text-xs text-ink-600">
+                Google Drive · camada adicional de backup, opcional e
+                assíncrona.
+              </p>
+            </div>
+          </div>
+
+          {driveStatus ? (
+            <span
+              className={[
+                'inline-flex rounded-full border px-3 py-1 text-[0.65rem] font-medium',
+                ESTILOS_DRIVE[driveStatus.estado],
+              ].join(' ')}
+            >
+              {ROTULOS_DRIVE[driveStatus.estado]}
+            </span>
+          ) : (
+            <span className="text-xs text-ink-600">
+              {carregandoDrive ? 'Consultando...' : 'Status indisponível'}
+            </span>
+          )}
+        </div>
+
+        <div className="grid gap-4 px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <p className="text-[0.62rem] tracking-[0.14em] text-seed-600 uppercase">
+              Conexão
+            </p>
+            <p className="mt-1 text-sm text-ink-800">
+              {driveStatus?.configurado
+                ? 'Credenciais configuradas'
+                : 'Não configurada'}
+            </p>
+            <p className="mt-0.5 text-[0.65rem] text-ink-600">
+              {driveStatus?.mensagem ?? 'Verificando configuração...'}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-[0.62rem] tracking-[0.14em] text-seed-600 uppercase">
+              Último envio com sucesso
+            </p>
+            <p className="mt-1 text-sm text-ink-800">
+              {driveStatus?.ultimo_sucesso_em
+                ? formatarDataHora(driveStatus.ultimo_sucesso_em)
+                : 'Nunca'}
+            </p>
+            <p className="mt-0.5 text-[0.65rem] text-ink-600">
+              Tentativa:{' '}
+              {driveStatus?.ultima_tentativa_em
+                ? formatarDataHora(driveStatus.ultima_tentativa_em)
+                : '—'}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-[0.62rem] tracking-[0.14em] text-seed-600 uppercase">
+              Pacote do banco
+            </p>
+            <p className="mt-1 truncate font-mono text-xs text-ink-800">
+              {driveStatus?.banco?.nome ?? '—'}
+            </p>
+            <p className="mt-0.5 text-[0.65rem] text-ink-600">
+              {driveStatus?.banco
+                ? formatarTamanho(driveStatus.banco.tamanho_bytes)
+                : 'Nenhum envio ainda'}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-[0.62rem] tracking-[0.14em] text-seed-600 uppercase">
+              Pacote de fotos
+            </p>
+            <p className="mt-1 text-sm text-ink-800">
+              {driveStatus?.fotos
+                ? `${driveStatus.fotos.enviadas} novas · ${driveStatus.fotos.ignoradas} inalteradas`
+                : '—'}
+            </p>
+            <p className="mt-0.5 text-[0.65rem] text-ink-600">
+              {driveStatus?.fotos
+                ? `${driveStatus.fotos.total} locais · ${formatarTamanho(driveStatus.fotos.tamanho_bytes)}`
+                : 'Nenhum envio ainda'}
+            </p>
+          </div>
+        </div>
+
+        {erroDrive || driveStatus?.erro ? (
+          <div className="px-5 pb-4">
+            <Alert tone="error" title="Falha na sincronização">
+              {erroDrive ?? driveStatus?.erro}
+            </Alert>
+          </div>
+        ) : null}
+
+        {driveStatus && !driveStatus.configurado ? (
+          <p className="px-5 pb-4 text-xs leading-relaxed text-ink-600">
+            Configure <span className="font-mono">GOOGLE_DRIVE_FOLDER_ID</span>{' '}
+            e as credenciais no <span className="font-mono">backend/.env</span>{' '}
+            para habilitar o envio em nuvem. O sistema local continua
+            funcionando normalmente sem isso.
+          </p>
+        ) : null}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cream-200 bg-cream-50/60 px-5 py-4">
+          <p className="max-w-lg text-xs leading-relaxed text-ink-600">
+            O banco local é sempre a fonte da verdade. Se a internet ou o Drive
+            falharem, o erro fica registrado e o PDV continua operando.
+          </p>
+          <Button
+            onClick={sincronizarAgora}
+            disabled={!driveStatus?.configurado || driveRodando}
+          >
+            {driveRodando ? 'Sincronizando...' : 'Sincronizar agora'}
+          </Button>
+        </div>
+      </Card>
 
       {modalAberto && arquivo ? (
         <RestoreBackupModal

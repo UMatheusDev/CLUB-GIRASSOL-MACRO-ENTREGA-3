@@ -20,6 +20,7 @@ from app.api import (  # noqa: E402,F401
     backups,
     consignantes,
     dashboard,
+    google_drive,
     health,
     pecas,
     relatorios,

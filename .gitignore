@@ -55,6 +55,13 @@ backups/*
 *.bak
 *.zip
 
+# ===== Credenciais Google Drive (nunca versionar) =====
+backend/credentials/
+*service_account*.json
+*client_secret*.json
+google_drive_token*.json
+google_drive_manifest*.json
+
 # ===== Fotos / armazenamento local =====
 storage/products/*
 !storage/products/.gitkeep

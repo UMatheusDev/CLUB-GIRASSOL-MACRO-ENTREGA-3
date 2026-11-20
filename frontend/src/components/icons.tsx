@@ -160,3 +160,12 @@ export function DatabaseIcon({ className }: IconProps) {
     </IconBase>
   )
 }
+
+export function CloudIcon({ className }: IconProps) {
+  return (
+    <IconBase className={className}>
+      <path d="M7.5 18.5h9a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 6.4 9.6 4.5 4.5 0 0 0 7.5 18.5Z" />
+      <path d="M12 12v4.5M9.8 14.3 12 12l2.2 2.3" />
+    </IconBase>
+  )
+}

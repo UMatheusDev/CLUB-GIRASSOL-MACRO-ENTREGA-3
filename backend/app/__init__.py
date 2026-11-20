@@ -33,9 +33,20 @@ def create_app(
 
     register_error_handlers(app)
 
-    from app.cli import backup_db
+    from app.cli import backup_db, google_drive_auth, google_drive_sync
 
     app.cli.add_command(backup_db)
+    app.cli.add_command(google_drive_auth)
+    app.cli.add_command(google_drive_sync)
+
+    from app.services.google_drive_service import (
+        DriveSyncManager,
+        iniciar_agendador,
+    )
+
+    app.extensions["drive_sync"] = DriveSyncManager(app)
+    if not app.config.get("TESTING"):
+        iniciar_agendador(app)
 
     @app.get("/storage/<path:filename>")
     def storage_file(filename: str):

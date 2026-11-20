@@ -83,6 +83,9 @@
   --color-ink-700: #4c3f28;
   --color-ink-800: #332a1a;
   --color-ink-900: #241d10;
+
+  --color-danger-600: #a23c30;
+  --color-danger-700: #853027;
 }
 
 @layer base {

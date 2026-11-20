@@ -8,7 +8,7 @@ const VARIANTS = {
   ghost:
     'text-seed-600 hover:bg-cream-100 hover:text-seed-800 focus-visible:outline-cream-300',
   danger:
-    'bg-rose-600 text-white hover:bg-rose-700 focus-visible:outline-rose-600',
+    'bg-danger-600 text-white hover:bg-danger-700 focus-visible:outline-danger-600',
 } as const
 
 type Variant = keyof typeof VARIANTS
