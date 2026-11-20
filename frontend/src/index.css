@@ -1,30 +1,88 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "TT Interphases Pro";
+  src: url("./assets/fonts/TTInterphasesPro-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TT Interphases Pro";
+  src: url("./assets/fonts/TTInterphasesPro-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TT Interphases Pro";
+  src: url("./assets/fonts/TTInterphasesPro-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TT Interphases Pro";
+  src: url("./assets/fonts/TTInterphasesPro-DemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TT Interphases Pro";
+  src: url("./assets/fonts/TTInterphasesPro-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TT Interphases Pro Mono";
+  src: url("./assets/fonts/TTInterphasesProMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TT Interphases Pro Mono";
+  src: url("./assets/fonts/TTInterphasesProMono-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
-  --font-display: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-  --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "TT Interphases Pro", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "TT Interphases Pro", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "TT Interphases Pro Mono", "Cascadia Mono", Consolas, monospace;
+  --font-script: "Segoe Script", "Brush Script MT", "Lucida Handwriting", cursive;
 
-  --color-cream-50: #fdfaf4;
-  --color-cream-100: #f7f0e2;
-  --color-cream-200: #efe4cf;
-  --color-cream-300: #e4d6bd;
+  --color-cream-50: #fffbf2;
+  --color-cream-100: #fff4dc;
+  --color-cream-200: #f8e7c2;
+  --color-cream-300: #eed4a0;
 
-  --color-petal-200: #fbe7bd;
-  --color-petal-300: #f6d38a;
-  --color-petal-400: #eebd5c;
-  --color-petal-500: #e0a233;
-  --color-petal-600: #c7861f;
-  --color-petal-700: #a86a12;
+  --color-petal-200: #ffe9b0;
+  --color-petal-300: #ffd978;
+  --color-petal-400: #f7c64b;
+  --color-petal-500: #e9b03a;
+  --color-petal-600: #cc9326;
+  --color-petal-700: #a87417;
 
-  --color-seed-500: #8a6340;
-  --color-seed-600: #6d4a2c;
-  --color-seed-700: #553823;
-  --color-seed-800: #3d2819;
+  --color-seed-500: #91671f;
+  --color-seed-600: #714e14;
+  --color-seed-700: #53380d;
+  --color-seed-800: #362307;
 
-  --color-ink-600: #5b5048;
-  --color-ink-700: #3a322b;
-  --color-ink-800: #2c241d;
-  --color-ink-900: #221c17;
+  --color-ink-600: #6b5b3d;
+  --color-ink-700: #4c3f28;
+  --color-ink-800: #332a1a;
+  --color-ink-900: #241d10;
 }
 
 @layer base {
@@ -41,5 +99,12 @@
   ::selection {
     background-color: var(--color-petal-300);
     color: var(--color-seed-800);
+  }
+}
+
+@layer components {
+  .font-display {
+    font-weight: 600;
+    letter-spacing: -0.015em;
   }
 }

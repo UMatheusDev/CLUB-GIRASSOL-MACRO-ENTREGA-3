@@ -1,15 +1,43 @@
+import type { jsPDF as JsPDF } from 'jspdf'
+
+import logoClube from '../assets/logo-club-girassol.png'
 import type { Relatorio } from '../services/relatorios'
 import { formatarMoeda } from './money'
 
 type Cor = [number, number, number]
 
 const COR: Record<string, Cor> = {
-  seed: [61, 40, 25],
-  gold: [224, 162, 51],
-  petal: [238, 189, 92],
-  cream: [253, 250, 244],
-  ink: [58, 50, 43],
-  muted: [120, 110, 100],
+  seed: [54, 35, 7],
+  gold: [233, 176, 58],
+  petal: [247, 198, 75],
+  cream: [255, 251, 242],
+  ink: [51, 42, 26],
+  muted: [122, 106, 74],
+}
+
+function desenharMarca(doc: JsPDF, cx: number, cy: number, raio: number) {
+  doc.setFillColor(...COR.gold)
+  doc.circle(cx, cy, raio, 'F')
+
+  doc.setDrawColor(...COR.cream)
+  doc.setLineWidth(0.35)
+  doc.circle(cx, cy, raio - 1, 'S')
+
+  doc.setLineWidth(0.22)
+  for (let indice = 0; indice < 12; indice += 1) {
+    const angulo = (indice * 30 * Math.PI) / 180
+    const inicio = raio * 0.32
+    const fim = raio * 0.78
+    doc.line(
+      cx + Math.cos(angulo) * inicio,
+      cy + Math.sin(angulo) * inicio,
+      cx + Math.cos(angulo) * fim,
+      cy + Math.sin(angulo) * fim,
+    )
+  }
+
+  doc.setFillColor(...COR.cream)
+  doc.circle(cx, cy, raio * 0.16, 'F')
 }
 
 const FORMAS: Array<{ chave: string; rotulo: string }> = [
@@ -30,6 +58,23 @@ function finalYDoDoc(doc: unknown): number {
   )
 }
 
+async function carregarLogoDataUrl(): Promise<string | null> {
+  try {
+    const resposta = await fetch(logoClube)
+    if (!resposta.ok) return null
+
+    const blob = await resposta.blob()
+    return await new Promise<string>((resolver, rejeitar) => {
+      const leitor = new FileReader()
+      leitor.onload = () => resolver(String(leitor.result))
+      leitor.onerror = () => rejeitar(leitor.error)
+      leitor.readAsDataURL(blob)
+    })
+  } catch {
+    return null
+  }
+}
+
 export async function exportarRelatorioPdf(relatorio: Relatorio): Promise<void> {
   const { jsPDF } = await import('jspdf')
   const { default: autoTable } = await import('jspdf-autotable')
@@ -37,26 +82,33 @@ export async function exportarRelatorioPdf(relatorio: Relatorio): Promise<void> 
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const largura = doc.internal.pageSize.getWidth()
   const altura = doc.internal.pageSize.getHeight()
+  const logo = await carregarLogoDataUrl()
 
-  doc.setFillColor(...COR.seed)
+  doc.setFillColor(...COR.cream)
   doc.rect(0, 0, largura, 36, 'F')
 
-  doc.setFillColor(...COR.gold)
-  doc.circle(18, 18, 6.2, 'F')
-  doc.setFillColor(...COR.seed)
-  doc.circle(18, 18, 3.1, 'F')
+  doc.setDrawColor(...COR.gold)
+  doc.setLineWidth(0.7)
+  doc.line(0, 36, largura, 36)
 
-  doc.setTextColor(...COR.cream)
+  if (logo) {
+    doc.addImage(logo, 'PNG', 14, 5, 25, 25)
+  } else {
+    desenharMarca(doc, 26.5, 17.5, 9)
+  }
+
+  doc.setTextColor(...COR.seed)
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(17)
-  doc.text('Club Girassol', 28, 15)
+  doc.text('Club Girassol', 43, 15)
 
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(9)
-  doc.text('Relatório financeiro · prestação de contas', 28, 21)
+  doc.setTextColor(...COR.ink)
+  doc.text('Relatório financeiro · prestação de contas', 43, 21)
   doc.text(
     `Período: ${dataBr(relatorio.periodo.data_inicio)} a ${dataBr(relatorio.periodo.data_fim)}`,
-    28,
+    43,
     27,
   )
 

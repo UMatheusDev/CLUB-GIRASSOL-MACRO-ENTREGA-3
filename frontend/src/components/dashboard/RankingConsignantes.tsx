@@ -122,7 +122,7 @@ export function Destaques({ categoria, marca }: DestaquesProps) {
 
 export function ResumoMes({ indicadores }: RankingConsignantesProps) {
   return (
-    <Card className="bg-seed-800 text-cream-100">
+    <Card tone="dark">
       <div className="flex items-center gap-3">
         <TrophyIcon className="h-5 w-5 text-petal-300" />
         <p className="text-[0.62rem] tracking-[0.16em] text-petal-300 uppercase">

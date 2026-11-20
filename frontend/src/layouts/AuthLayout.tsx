@@ -1,6 +1,6 @@
 import { Outlet } from 'react-router-dom'
 
-import girassol from '../assets/girassol.svg'
+import LogoGirassol from '../components/LogoGirassol'
 import SunflowerMark from '../components/SunflowerMark'
 
 const DESTAQUES = [
@@ -15,14 +15,10 @@ export default function AuthLayout() {
       <aside className="relative hidden flex-col justify-between overflow-hidden bg-seed-800 px-12 py-12 text-cream-100 lg:flex">
         <div className="pointer-events-none absolute -top-28 -left-24 h-72 w-72 rounded-full bg-petal-500/20 blur-3xl" />
         <div className="pointer-events-none absolute -right-32 -bottom-32 h-80 w-80 rounded-full bg-petal-400/10 blur-3xl" />
-        <img
-          src={girassol}
-          alt=""
-          className="pointer-events-none absolute -right-14 -bottom-16 w-72 opacity-10"
-        />
+        <SunflowerMark className="pointer-events-none absolute -right-10 -bottom-10 h-72 w-72 opacity-[0.07]" />
 
         <div className="relative flex items-center gap-3">
-          <SunflowerMark className="h-11 w-11" />
+          <LogoGirassol className="h-20 w-20 rounded-full ring-1 ring-petal-300/30 drop-shadow-[0_10px_30px_-12px_rgba(0,0,0,0.75)]" />
           <span className="leading-tight">
             <span className="block font-display text-lg tracking-[0.2em] uppercase">
               Club Girassol
@@ -63,7 +59,7 @@ export default function AuthLayout() {
       <div className="flex items-center justify-center bg-cream-50 px-5 py-12 sm:px-10">
         <div className="w-full max-w-md">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <SunflowerMark className="h-10 w-10" />
+            <LogoGirassol className="h-12 w-12" />
             <span className="leading-tight">
               <span className="block font-display text-base tracking-[0.18em] text-seed-800 uppercase">
                 Club Girassol

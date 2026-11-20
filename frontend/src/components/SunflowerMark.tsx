@@ -15,7 +15,7 @@ export default function SunflowerMark({ className, title }: SunflowerMarkProps) 
       className={className}
     >
       {title ? <title>{title}</title> : null}
-      <g fill="#eebd5c">
+      <g fill="#f7c64b">
         {PETALS.map((angle) => (
           <ellipse
             key={`outer-${angle}`}
@@ -27,7 +27,7 @@ export default function SunflowerMark({ className, title }: SunflowerMarkProps) 
           />
         ))}
       </g>
-      <g fill="#e0a233">
+      <g fill="#e9b03a">
         {PETALS.map((angle) => (
           <ellipse
             key={`inner-${angle}`}
@@ -39,11 +39,11 @@ export default function SunflowerMark({ className, title }: SunflowerMarkProps) 
           />
         ))}
       </g>
-      <circle cx="32" cy="32" r="11" fill="#553823" />
-      <circle cx="32" cy="32" r="6.5" fill="#6d4a2c" />
-      <circle cx="28" cy="29" r="1.4" fill="#3d2819" />
-      <circle cx="35" cy="30" r="1.2" fill="#3d2819" />
-      <circle cx="32" cy="35" r="1.1" fill="#3d2819" />
+      <circle cx="32" cy="32" r="11" fill="#53380d" />
+      <circle cx="32" cy="32" r="6.5" fill="#714e14" />
+      <circle cx="28" cy="29" r="1.4" fill="#362307" />
+      <circle cx="35" cy="30" r="1.2" fill="#362307" />
+      <circle cx="32" cy="35" r="1.1" fill="#362307" />
     </svg>
   )
 }
