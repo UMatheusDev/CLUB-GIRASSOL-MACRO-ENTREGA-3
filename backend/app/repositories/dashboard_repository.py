@@ -28,6 +28,16 @@ class DashboardRepository:
         )
         return int(total or 0)
 
+    def count_consignantes_total(self) -> int:
+        total = db.session.scalar(
+            select(func.count()).select_from(Consignante)
+        )
+        return int(total or 0)
+
+    def count_pecas_total(self) -> int:
+        total = db.session.scalar(select(func.count()).select_from(Peca))
+        return int(total or 0)
+
     def count_pecas_em_estoque(self) -> int:
         total = db.session.scalar(
             select(func.count())

@@ -58,6 +58,8 @@ class DashboardService:
                 "fim": fim.isoformat(),
             },
             "consignantes_ativas": self.repository.count_consignantes_ativas(),
+            "total_consignantes": self.repository.count_consignantes_total(),
+            "total_pecas": self.repository.count_pecas_total(),
             "pecas_em_estoque": self.repository.count_pecas_em_estoque(),
             "pecas_vendidas_mes": self.repository.pecas_vendidas(inicio, fim),
             "total_vendas_mes": total_vendas,

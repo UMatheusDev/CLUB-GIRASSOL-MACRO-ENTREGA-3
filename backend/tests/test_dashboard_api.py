@@ -39,6 +39,8 @@ def test_dashboard_retorna_kpis_do_mes(client):
     assert response.status_code == 200
     dados = response.get_json()["data"]
     assert dados["consignantes_ativas"] == 1
+    assert dados["total_consignantes"] == 1
+    assert dados["total_pecas"] == 2
     assert dados["pecas_em_estoque"] == 1
     assert dados["pecas_vendidas_mes"] == 1
     assert dados["total_vendas_mes"] == 1
@@ -69,6 +71,8 @@ def test_dashboard_sem_movimento(client):
 
     dados = response.get_json()["data"]
     assert dados["consignantes_ativas"] == 0
+    assert dados["total_consignantes"] == 0
+    assert dados["total_pecas"] == 0
     assert dados["pecas_em_estoque"] == 0
     assert dados["pecas_vendidas_mes"] == 0
     assert dados["faturamento_mes"] == 0

@@ -26,6 +26,8 @@ export interface FaturamentoMes {
 export interface DashboardIndicadores {
   periodo: PeriodoDashboard
   consignantes_ativas: number
+  total_consignantes: number
+  total_pecas: number
   pecas_em_estoque: number
   pecas_vendidas_mes: number
   total_vendas_mes: number

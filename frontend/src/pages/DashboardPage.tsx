@@ -15,6 +15,7 @@ import {
   SparkIcon,
   TagIcon,
   TrendIcon,
+  UsersIcon,
 } from '../components/icons'
 import {
   obterDashboard,
@@ -115,6 +116,44 @@ export default function DashboardPage() {
           </Button>
         }
       />
+
+      {indicadores ? (
+        <div className="flex flex-wrap gap-2.5">
+          <span className="inline-flex items-center gap-2 rounded-full bg-seed-800 px-4 py-2 text-sm text-cream-100 shadow-sm">
+            <UsersIcon className="h-4 w-4 text-petal-400" />
+            <strong className="font-semibold text-cream-50">
+              {indicadores.total_consignantes}
+            </strong>
+            <span className="text-cream-100/75">
+              {indicadores.total_consignantes === 1 ? 'cliente' : 'clientes'}
+            </span>
+          </span>
+
+          <span className="inline-flex items-center gap-2 rounded-full bg-seed-800 px-4 py-2 text-sm text-cream-100 shadow-sm">
+            <TagIcon className="h-4 w-4 text-petal-400" />
+            <strong className="font-semibold text-cream-50">
+              {indicadores.total_pecas}
+            </strong>
+            <span className="text-cream-100/75">
+              {indicadores.total_pecas === 1
+                ? 'peça no acervo'
+                : 'peças no acervo'}
+            </span>
+          </span>
+
+          <span className="inline-flex items-center gap-2 rounded-full bg-seed-800 px-4 py-2 text-sm text-cream-100 shadow-sm">
+            <ReceiptIcon className="h-4 w-4 text-emerald-400" />
+            <strong className="font-semibold text-cream-50">
+              {indicadores.total_vendas_mes}
+            </strong>
+            <span className="text-cream-100/75">
+              {indicadores.total_vendas_mes === 1
+                ? 'venda no mês'
+                : 'vendas no mês'}
+            </span>
+          </span>
+        </div>
+      ) : null}
 
       {erro ? (
         <Alert tone="error" title="Falha ao carregar" onClose={() => setErro(null)}>
