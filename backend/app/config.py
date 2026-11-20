@@ -7,6 +7,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 INSTANCE_DIR = BASE_DIR / "instance"
 STORAGE_DIR = BASE_DIR.parent / "storage"
 BACKUP_DIR = BASE_DIR.parent / "backups"
+FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
 
 load_dotenv(BASE_DIR / ".env")
 
@@ -29,6 +30,7 @@ class BaseConfig:
     BACKUP_PATH = os.getenv("BACKUP_PATH", str(BACKUP_DIR))
     BACKUP_RETENCAO = int(os.getenv("BACKUP_RETENCAO", "3"))
     MAX_CONTENT_LENGTH = int(os.getenv("MAX_CONTENT_LENGTH", 16 * 1024 * 1024))
+    FRONTEND_DIST = os.getenv("FRONTEND_DIST", str(FRONTEND_DIST))
 
     # Google Drive (backup adicional em nuvem)
     GOOGLE_DRIVE_FOLDER_ID = os.getenv("GOOGLE_DRIVE_FOLDER_ID", "")
@@ -89,5 +91,43 @@ CONFIG_MAP = {
 
 
 def get_config(name: str | None = None):
-    env = name or os.getenv("FLASK_ENV", "development")
+    env = (
+        name
+        or os.getenv("APP_ENV")
+        or os.getenv("FLASK_ENV")
+        or "development"
+    )
     return CONFIG_MAP.get(env, DevelopmentConfig)
+
+
+CHAVES_INSEGURAS = {
+    "",
+    "dev-only-change-me",
+    "troque-esta-chave",
+    "troque-esta-chave-jwt",
+    "testing-only-secret-key-32-bytes-minimum",
+}
+
+
+def validar_configuracao_producao(app) -> None:
+    """Impede subir produção com chaves padrão/fracas."""
+    if app.config.get("ENVIRONMENT") != "production":
+        return
+
+    problemas = []
+    for chave in ("SECRET_KEY", "JWT_SECRET_KEY"):
+        valor = str(app.config.get(chave) or "")
+        if valor in CHAVES_INSEGURAS or valor.startswith("troque-"):
+            problemas.append(f"{chave} ainda usa o valor padrão")
+        elif len(valor) < 32:
+            problemas.append(f"{chave} tem menos de 32 caracteres")
+
+    if app.config.get("DEBUG"):
+        problemas.append("DEBUG deve ser False em produção")
+
+    if problemas:
+        raise RuntimeError(
+            "Configuração de produção insegura: "
+            + "; ".join(problemas)
+            + ". Gere chaves com 'flask --app run.py generate-secrets'."
+        )

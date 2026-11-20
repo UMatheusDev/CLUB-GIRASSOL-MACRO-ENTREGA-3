@@ -3,7 +3,11 @@ from pathlib import Path
 import click
 from flask import current_app
 from flask.cli import with_appcontext
+from sqlalchemy import select
+from werkzeug.security import generate_password_hash
 
+from app.extensions import db
+from app.models.user import User
 from app.services.backup_service import BackupService
 
 
@@ -69,3 +73,42 @@ def google_drive_sync() -> None:
         f"{resultado['fotos']['enviadas']} enviadas, "
         f"{resultado['fotos']['ignoradas']} inalteradas"
     )
+
+
+@click.command("change-admin-password")
+@click.option("--username", default="admin", show_default=True)
+@with_appcontext
+def change_admin_password(username: str) -> None:
+    """Troca a senha do administrador sem expor a senha no histórico."""
+    usuario = db.session.scalar(select(User).where(User.username == username))
+    if usuario is None:
+        raise click.ClickException(f"Usuário '{username}' não encontrado.")
+
+    senha = click.prompt(
+        "Nova senha",
+        hide_input=True,
+        confirmation_prompt="Confirme a nova senha",
+    )
+
+    if (
+        len(senha) < 10
+        or not any(caractere.isalpha() for caractere in senha)
+        or not any(caractere.isdigit() for caractere in senha)
+    ):
+        raise click.ClickException(
+            "A senha deve ter pelo menos 10 caracteres, com letras e números."
+        )
+
+    usuario.password_hash = generate_password_hash(senha)
+    db.session.commit()
+    click.echo(f"Senha de '{username}' atualizada com sucesso.")
+
+
+@click.command("generate-secrets")
+def generate_secrets() -> None:
+    """Gera chaves fortes para SECRET_KEY e JWT_SECRET_KEY."""
+    import secrets
+
+    click.echo("Copie para backend/.env (nunca versione este arquivo):")
+    click.echo(f"SECRET_KEY={secrets.token_urlsafe(48)}")
+    click.echo(f"JWT_SECRET_KEY={secrets.token_urlsafe(48)}")

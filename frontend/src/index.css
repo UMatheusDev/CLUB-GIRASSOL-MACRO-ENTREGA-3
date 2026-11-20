@@ -1,65 +1,9 @@
 @import "tailwindcss";
 
-@font-face {
-  font-family: "TT Interphases Pro";
-  src: url("./assets/fonts/TTInterphasesPro-Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "TT Interphases Pro";
-  src: url("./assets/fonts/TTInterphasesPro-Italic.ttf") format("truetype");
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "TT Interphases Pro";
-  src: url("./assets/fonts/TTInterphasesPro-Medium.ttf") format("truetype");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "TT Interphases Pro";
-  src: url("./assets/fonts/TTInterphasesPro-DemiBold.ttf") format("truetype");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "TT Interphases Pro";
-  src: url("./assets/fonts/TTInterphasesPro-Bold.ttf") format("truetype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "TT Interphases Pro Mono";
-  src: url("./assets/fonts/TTInterphasesProMono-Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "TT Interphases Pro Mono";
-  src: url("./assets/fonts/TTInterphasesProMono-Bold.ttf") format("truetype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
 @theme {
-  --font-display: "TT Interphases Pro", "Inter", "Segoe UI", system-ui, sans-serif;
-  --font-sans: "TT Interphases Pro", "Inter", "Segoe UI", system-ui, sans-serif;
-  --font-mono: "TT Interphases Pro Mono", "Cascadia Mono", Consolas, monospace;
+  --font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
   --font-script: "Segoe Script", "Brush Script MT", "Lucida Handwriting", cursive;
 
   --color-cream-50: #fffbf2;

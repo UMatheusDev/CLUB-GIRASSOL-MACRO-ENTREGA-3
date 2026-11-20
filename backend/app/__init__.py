@@ -1,7 +1,9 @@
-from flask import Flask, send_from_directory
+from pathlib import Path
+
+from flask import Flask, abort, send_file, send_from_directory
 from flask_cors import CORS
 
-from app.config import INSTANCE_DIR, get_config
+from app.config import INSTANCE_DIR, get_config, validar_configuracao_producao
 from app.extensions import db
 
 
@@ -12,6 +14,8 @@ def create_app(
     app.config.from_object(get_config(config_name))
     if config_overrides:
         app.config.update(config_overrides)
+
+    validar_configuracao_producao(app)
 
     INSTANCE_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -33,9 +37,17 @@ def create_app(
 
     register_error_handlers(app)
 
-    from app.cli import backup_db, google_drive_auth, google_drive_sync
+    from app.cli import (
+        backup_db,
+        change_admin_password,
+        generate_secrets,
+        google_drive_auth,
+        google_drive_sync,
+    )
 
     app.cli.add_command(backup_db)
+    app.cli.add_command(change_admin_password)
+    app.cli.add_command(generate_secrets)
     app.cli.add_command(google_drive_auth)
     app.cli.add_command(google_drive_sync)
 
@@ -52,5 +64,30 @@ def create_app(
     def storage_file(filename: str):
         """Serve as fotos locais (products/...) para as miniaturas do frontend."""
         return send_from_directory(app.config["STORAGE_PATH"], filename, max_age=86400)
+
+    frontend_dist = Path(app.config["FRONTEND_DIST"])
+    if frontend_dist.is_dir():
+
+        @app.get("/")
+        @app.get("/<path:recurso>")
+        def frontend_spa(recurso: str = ""):
+            """Serve o build React e faz fallback das rotas do React Router."""
+            if recurso in {"api", "storage"} or recurso.startswith(
+                ("api/", "storage/")
+            ):
+                abort(404)
+
+            if recurso:
+                arquivo = frontend_dist / recurso
+                tem_extensao = "." in Path(recurso).name
+                if arquivo.is_file():
+                    return send_from_directory(frontend_dist, recurso)
+                if recurso.startswith("assets/") or tem_extensao:
+                    abort(404)
+
+            indice = frontend_dist / "index.html"
+            if not indice.is_file():
+                abort(404)
+            return send_file(indice)
 
     return app
