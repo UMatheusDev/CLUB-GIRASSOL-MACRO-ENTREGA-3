@@ -130,29 +130,11 @@ Foram encontrados **15 arquivos SQLite** (todos com `PRAGMA integrity_check = ok
 - **27 consignantes**, **0 CPF nulo**, **17 CPF vazios**, **10 CPF preenchidos**.
 - Os 10 preenchidos estão no formato `000.000.000-00` e passam na validação dos dígitos verificadores.
 - **0 CPFs duplicados**.
-- **17 registros sem CPF** (o novo schema exige `NOT NULL` + `UNIQUE`):
+- **17 registros sem CPF** (o novo schema exige `NOT NULL` + `UNIQUE`).
+  IDs: **5, 9, 11, 13, 14, 15, 19, 23, 24, 25, 26, 27, 28, 29, 30, 31 e 32**.
+  Os nomes reais não são registrados neste arquivo versionado; a lista nominal fica apenas em `backend/instance/` (área ignorada pelo Git).
 
-| ID | Nome |
-|---:|---|
-| 5 | Karoline Sousa |
-| 9 | Ana Gabryele |
-| 11 | Raíssa Costa |
-| 13 | Clara Marques |
-| 14 | Vineide França |
-| 15 | Loyane Vidal de Negreiros Reis |
-| 19 | Karine Tavares |
-| 23 | Suânia Barbosa |
-| 24 | Shirley Farias |
-| 25 | Glauciane Israely Leal Lima |
-| 26 | Renata Paiva |
-| 27 | Rafaelle Xavier |
-| 28 | Raquel Figueiredo |
-| 29 | Leonarda Barros |
-| 30 | Laura |
-| 31 | Karol Melo |
-| 32 | Jamilles |
-
-- **3 consignantes sem nenhuma peça:** IDs 5 (Karoline Sousa), 8 (Vanusa Ribeiro Albuquerque) e 30 (Laura).
+- **3 consignantes sem nenhuma peça:** IDs 5, 8 e 30.
 
 ### C.2 Peças
 
