@@ -233,6 +233,38 @@ def test_lista_vendas_com_itens_e_pagamentos(client):
     assert venda["itens"][0]["peca"]["codigo"] == "CG-0001"
     assert venda["itens"][0]["peca"]["consignante"] == "Maria Silva"
     assert venda["pagamentos"][0]["forma_pagamento"] == "Pix"
+
+
+def test_exclui_venda_e_devolve_pecas_ao_estoque(client):
+    consignante_id = _criar_consignante(client)
+    p1 = _criar_peca(client, consignante_id, 5000)
+    p2 = _criar_peca(client, consignante_id, 3000)
+    venda = _vender(
+        client,
+        [p1["id"], p2["id"]],
+        [{"forma_pagamento": "Pix", "valor": 8000}],
+    ).get_json()["data"]
+
+    response = client.delete(f"/api/vendas/{venda['id']}")
+
+    assert response.status_code == 200
+    assert response.get_json()["data"]["identificador_grupo"] == venda["identificador_grupo"]
+    assert client.get("/api/vendas").get_json()["data"] == []
+    assert client.get(f"/api/pecas/{p1['id']}").get_json()["data"]["status"] == "Disponivel"
+    assert client.get(f"/api/pecas/{p2['id']}").get_json()["data"]["status"] == "Disponivel"
+    assert db.session.query(Venda).count() == 0
+    assert db.session.query(VendaItem).count() == 0
+    assert db.session.query(Pagamento).count() == 0
+
+
+def test_excluir_venda_inexistente_retorna_404(client):
+    response = client.delete("/api/vendas/9999")
+
+    assert response.status_code == 404
+
+
+def test_exclusao_de_venda_exige_autenticacao(anon_client):
+    assert anon_client.delete("/api/vendas/1").status_code == 401
 def test_rejeita_forma_pagamento_nao_informado(client):
     consignante_id = _criar_consignante(client)
     peca = _criar_peca(client, consignante_id, 5000)

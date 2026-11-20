@@ -68,3 +68,7 @@ export async function realizarVenda(
   const response = await api.post<ApiEnvelope<Venda>>('/api/vendas', payload)
   return response.data.data
 }
+
+export async function excluirVenda(vendaId: number): Promise<void> {
+  await api.delete(`/api/vendas/${vendaId}`)
+}

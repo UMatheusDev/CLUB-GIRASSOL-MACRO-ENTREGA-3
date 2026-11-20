@@ -34,12 +34,14 @@ interface HistoricoVendasProps {
   vendas: Venda[]
   carregando: boolean
   erro: string | null
+  onExcluir: (venda: Venda) => void
 }
 
 export default function HistoricoVendas({
   vendas,
   carregando,
   erro,
+  onExcluir,
 }: HistoricoVendasProps) {
   const [expandida, setExpandida] = useState<number | null>(null)
 
@@ -80,7 +82,7 @@ export default function HistoricoVendas({
         <table className="w-full border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-cream-200">
-              {['Data', 'Grupo', 'Total', 'Pagamentos', 'Status', ''].map(
+              {['Data', 'Grupo', 'Total', 'Pagamentos', 'Status', 'Ações'].map(
                 (titulo, indice) => (
                   <th
                     key={`${titulo}-${indice}`}
@@ -110,6 +112,7 @@ export default function HistoricoVendas({
                   pagamentos={pagamentos}
                   aberta={aberta}
                   onToggle={() => setExpandida(aberta ? null : venda.id)}
+                  onExcluir={() => onExcluir(venda)}
                 />
               )
             })}
@@ -125,9 +128,16 @@ interface VendaLinhaProps {
   pagamentos: string
   aberta: boolean
   onToggle: () => void
+  onExcluir: () => void
 }
 
-function VendaLinha({ venda, pagamentos, aberta, onToggle }: VendaLinhaProps) {
+function VendaLinha({
+  venda,
+  pagamentos,
+  aberta,
+  onToggle,
+  onExcluir,
+}: VendaLinhaProps) {
   return (
     <>
       <tr className="border-b border-cream-100 last:border-0 hover:bg-cream-50">
@@ -154,14 +164,23 @@ function VendaLinha({ venda, pagamentos, aberta, onToggle }: VendaLinhaProps) {
           </span>
         </td>
         <td className="px-4 py-3 text-right">
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-expanded={aberta}
-            className="text-xs font-medium text-seed-600 hover:text-petal-700"
-          >
-            {aberta ? 'Recolher' : 'Detalhes'}
-          </button>
+          <div className="flex items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={onExcluir}
+              className="text-xs font-medium text-rose-700 hover:text-rose-800"
+            >
+              Excluir
+            </button>
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-expanded={aberta}
+              className="text-xs font-medium text-seed-600 hover:text-petal-700"
+            >
+              {aberta ? 'Recolher' : 'Detalhes'}
+            </button>
+          </div>
         </td>
       </tr>
 

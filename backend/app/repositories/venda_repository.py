@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from app.extensions import db
@@ -37,3 +37,34 @@ class VendaRepository:
             raise
         db.session.refresh(venda)
         return venda
+
+    def get_by_id(self, venda_id: int) -> Venda | None:
+        stmt = (
+            select(Venda)
+            .options(
+                selectinload(Venda.itens).selectinload(VendaItem.peca),
+                selectinload(Venda.pagamentos),
+            )
+            .where(Venda.id == venda_id)
+        )
+        return db.session.scalar(stmt)
+
+    def peca_tem_outra_venda(self, peca_id: int, venda_id: int) -> bool:
+        total = db.session.scalar(
+            select(func.count())
+            .select_from(VendaItem)
+            .where(
+                VendaItem.peca_id == peca_id,
+                VendaItem.venda_id != venda_id,
+            )
+        )
+        return bool(total)
+
+    def excluir(self, venda: Venda) -> None:
+        """Remove a venda, itens e pagamentos em um único commit."""
+        db.session.delete(venda)
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            raise

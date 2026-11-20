@@ -18,3 +18,8 @@ def realizar_venda():
 def listar_vendas():
     vendas = VendaService().listar()
     return success([venda.to_dict() for venda in vendas])
+
+
+@api_bp.delete("/vendas/<int:venda_id>")
+def excluir_venda(venda_id: int):
+    return success(VendaService().excluir(venda_id))

@@ -6,6 +6,7 @@ import Button from '../components/Button'
 import Card from '../components/Card'
 import PageHeader from '../components/PageHeader'
 import CarrinhoVenda from '../components/vendas/CarrinhoVenda'
+import DeleteVendaModal from '../components/vendas/DeleteVendaModal'
 import HistoricoVendas from '../components/vendas/HistoricoVendas'
 import PagamentosVenda from '../components/vendas/PagamentosVenda'
 import SeletorPecas from '../components/vendas/SeletorPecas'
@@ -52,6 +53,7 @@ export default function VendasPage() {
   const [carregandoVendas, setCarregandoVendas] = useState(true)
   const [erroVendas, setErroVendas] = useState<string | null>(null)
   const [versaoVendas, setVersaoVendas] = useState(0)
+  const [vendaParaExcluir, setVendaParaExcluir] = useState<Venda | null>(null)
 
   const nomesConsignantes = useMemo(() => {
     const mapa = new Map<number, string>()
@@ -235,6 +237,13 @@ export default function VendasPage() {
     }
   }
 
+  function tratarVendaExcluida(mensagem: string) {
+    setVendaParaExcluir(null)
+    setSucesso(mensagem)
+    setVersaoVendas((atual) => atual + 1)
+    setVersaoPecas((atual) => atual + 1)
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -288,8 +297,7 @@ export default function VendasPage() {
       ) : null}
 
       {aba === 'pdv' ? (
-        <div className="grid gap-6 lg:grid-cols-[1.55fr_1fr]">
-          <div className="space-y-4">
+        <div className="grid gap-6 lg:grid-cols-[1.55fr_1fr]">          <div className="space-y-4">
             <Card>
               <h2 className="font-display text-lg text-seed-800">
                 Buscar peça
@@ -342,8 +350,17 @@ export default function VendasPage() {
           vendas={vendas}
           carregando={carregandoVendas}
           erro={erroVendas}
+          onExcluir={setVendaParaExcluir}
         />
       )}
+
+      {vendaParaExcluir ? (
+        <DeleteVendaModal
+          venda={vendaParaExcluir}
+          onClose={() => setVendaParaExcluir(null)}
+          onDeleted={tratarVendaExcluida}
+        />
+      ) : null}
     </div>
   )
 }

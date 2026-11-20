@@ -47,6 +47,27 @@ class VendaService:
     def listar(self) -> list[Venda]:
         return self.venda_repository.list_all()
 
+    def excluir(self, venda_id: int) -> dict:
+        """Exclui a venda e devolve as peças disponíveis novamente.
+
+        Se a peça aparecer em outra venda, o status não é alterado.
+        """
+        venda = self.venda_repository.get_by_id(venda_id)
+        if venda is None:
+            raise NotFoundError("Venda não encontrada.")
+
+        identificador = venda.identificador_grupo
+        for item in venda.itens:
+            if item.peca is None:
+                continue
+            if not self.venda_repository.peca_tem_outra_venda(
+                item.peca_id, venda.id
+            ):
+                item.peca.status = StatusPeca.DISPONIVEL
+
+        self.venda_repository.excluir(venda)
+        return {"id": venda_id, "identificador_grupo": identificador}
+
     def realizar_venda(self, peca_ids: object, pagamentos: object) -> Venda:
         ids = self._normalizar_ids(peca_ids)
         pagamentos_validos = self._normalizar_pagamentos(pagamentos)
