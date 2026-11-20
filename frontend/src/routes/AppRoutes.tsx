@@ -11,6 +11,7 @@ const ConsignantesPage = lazy(() => import('../pages/ConsignantesPage'))
 const PecasPage = lazy(() => import('../pages/PecasPage'))
 const VendasPage = lazy(() => import('../pages/VendasPage'))
 const RelatoriosPage = lazy(() => import('../pages/RelatoriosPage'))
+const BackupsPage = lazy(() => import('../pages/BackupsPage'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'))
 
 function CarregandoRota() {
@@ -37,6 +38,7 @@ export default function AppRoutes() {
             <Route path="/pecas" element={<PecasPage />} />
             <Route path="/vendas" element={<VendasPage />} />
             <Route path="/relatorios" element={<RelatoriosPage />} />
+            <Route path="/backups" element={<BackupsPage />} />
           </Route>
         </Route>
 

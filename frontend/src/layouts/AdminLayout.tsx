@@ -6,6 +6,7 @@ import SunflowerMark from '../components/SunflowerMark'
 import {
   CloseIcon,
   DashboardIcon,
+  DatabaseIcon,
   LogoutIcon,
   MenuIcon,
   ReceiptIcon,
@@ -28,6 +29,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/pecas', label: 'Peças', icon: TagIcon },
   { to: '/vendas', label: 'Vendas', icon: ReceiptIcon },
   { to: '/relatorios', label: 'Relatórios', icon: ReportIcon },
+  { to: '/backups', label: 'Backups', icon: DatabaseIcon },
 ]
 
 export default function AdminLayout() {

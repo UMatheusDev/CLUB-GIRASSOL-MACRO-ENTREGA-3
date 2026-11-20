@@ -5,9 +5,13 @@ from app.config import INSTANCE_DIR, get_config
 from app.extensions import db
 
 
-def create_app(config_name: str | None = None) -> Flask:
+def create_app(
+    config_name: str | None = None, config_overrides: dict | None = None
+) -> Flask:
     app = Flask(__name__, instance_path=str(INSTANCE_DIR))
     app.config.from_object(get_config(config_name))
+    if config_overrides:
+        app.config.update(config_overrides)
 
     INSTANCE_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -28,6 +32,10 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.api.errors import register_error_handlers
 
     register_error_handlers(app)
+
+    from app.cli import backup_db
+
+    app.cli.add_command(backup_db)
 
     @app.get("/storage/<path:filename>")
     def storage_file(filename: str):

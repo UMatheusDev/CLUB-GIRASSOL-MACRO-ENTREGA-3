@@ -31,3 +31,9 @@ class AuthenticationError(AppError):
 
     status_code = 401
 
+
+class BackupError(AppError):
+    """Falha operacional ao criar ou restaurar backups."""
+
+    status_code = 500
+

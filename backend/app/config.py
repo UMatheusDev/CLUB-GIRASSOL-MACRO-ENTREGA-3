@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 INSTANCE_DIR = BASE_DIR / "instance"
 STORAGE_DIR = BASE_DIR.parent / "storage"
+BACKUP_DIR = BASE_DIR.parent / "backups"
 
 load_dotenv(BASE_DIR / ".env")
 
@@ -25,6 +26,8 @@ class BaseConfig:
 
     CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
     STORAGE_PATH = os.getenv("STORAGE_PATH", str(STORAGE_DIR))
+    BACKUP_PATH = os.getenv("BACKUP_PATH", str(BACKUP_DIR))
+    BACKUP_RETENCAO = int(os.getenv("BACKUP_RETENCAO", "3"))
     MAX_CONTENT_LENGTH = int(os.getenv("MAX_CONTENT_LENGTH", 16 * 1024 * 1024))
 
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", SECRET_KEY)
