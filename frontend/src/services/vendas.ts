@@ -5,6 +5,7 @@ export type FormaPagamento =
   | 'Dinheiro'
   | 'Cartao de Credito'
   | 'Credito Club'
+  | 'Nao Informado'
 
 export type StatusVenda = 'Concluida' | 'Cancelada'
 

@@ -184,6 +184,12 @@ class VendaService:
                 )
 
             forma = _forma_pagamento(item.get("forma_pagamento"))
+            if forma is FormaPagamento.NAO_INFORMADO:
+                raise ValidationError(
+                    "A forma 'Nao Informado' é exclusiva de registros históricos "
+                    "e não pode ser usada em novas vendas."
+                )
+
             valor = extrair_inteiro(item, "valor", "valor do pagamento")
 
             if valor <= 0:

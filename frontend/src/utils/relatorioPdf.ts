@@ -45,6 +45,7 @@ const FORMAS: Array<{ chave: string; rotulo: string }> = [
   { chave: 'Dinheiro', rotulo: 'Dinheiro' },
   { chave: 'Cartao de Credito', rotulo: 'Cartão de Crédito' },
   { chave: 'Credito Club', rotulo: 'Crédito Club' },
+  { chave: 'Nao Informado', rotulo: 'Não Informado (histórico)' },
 ]
 
 function dataBr(iso: string): string {

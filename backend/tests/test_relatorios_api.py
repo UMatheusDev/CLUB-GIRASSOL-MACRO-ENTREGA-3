@@ -73,6 +73,7 @@ def test_relatorio_resumo_consignantes_e_formas(client):
         "Dinheiro": 3000,
         "Cartao de Credito": 0,
         "Credito Club": 0,
+        "Nao Informado": 0,
     }
 
 

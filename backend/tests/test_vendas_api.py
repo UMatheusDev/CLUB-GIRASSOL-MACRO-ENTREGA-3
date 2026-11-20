@@ -1,4 +1,4 @@
-import pytest
+﻿import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
@@ -233,3 +233,15 @@ def test_lista_vendas_com_itens_e_pagamentos(client):
     assert venda["itens"][0]["peca"]["codigo"] == "CG-0001"
     assert venda["itens"][0]["peca"]["consignante"] == "Maria Silva"
     assert venda["pagamentos"][0]["forma_pagamento"] == "Pix"
+def test_rejeita_forma_pagamento_nao_informado(client):
+    consignante_id = _criar_consignante(client)
+    peca = _criar_peca(client, consignante_id, 5000)
+
+    response = _vender(
+        client,
+        [peca["id"]],
+        [{"forma_pagamento": "Nao Informado", "valor": 5000}],
+    )
+
+    assert response.status_code == 400
+    assert "históricos" in response.get_json()["message"]

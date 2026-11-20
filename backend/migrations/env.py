@@ -1,12 +1,15 @@
+import os
 import sys
 from logging.config import fileConfig
+from pathlib import Path
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app import create_app  # noqa: E402
+from app import models  # noqa: E402,F401  (registra as tabelas no metadata)
 from app.extensions import db  # noqa: E402
 
 config = context.config
@@ -14,10 +17,12 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-flask_app = create_app()
-config.set_main_option(
-    "sqlalchemy.url", flask_app.config["SQLALCHEMY_DATABASE_URI"].replace("%", "%%")
-)
+url = config.get_main_option("sqlalchemy.url") or os.getenv("ALEMBIC_DATABASE_URL")
+if not url:
+    flask_app = create_app()
+    url = flask_app.config["SQLALCHEMY_DATABASE_URI"]
+
+config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
 
 target_metadata = db.metadata
 

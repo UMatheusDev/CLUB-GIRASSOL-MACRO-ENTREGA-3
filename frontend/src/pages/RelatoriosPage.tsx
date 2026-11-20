@@ -22,6 +22,7 @@ const FORMAS = [
   { chave: 'Dinheiro', rotulo: 'Dinheiro' },
   { chave: 'Cartao de Credito', rotulo: 'Cartão de Crédito' },
   { chave: 'Credito Club', rotulo: 'Crédito Club' },
+  { chave: 'Nao Informado', rotulo: 'Não Informado (histórico)' },
 ]
 
 function dataIsoLocal(data: Date): string {

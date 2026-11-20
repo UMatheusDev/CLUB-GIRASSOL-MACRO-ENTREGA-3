@@ -19,6 +19,7 @@ class FormaPagamento(str, enum.Enum):
     DINHEIRO = "Dinheiro"
     CARTAO_CREDITO = "Cartao de Credito"
     CREDITO_CLUB = "Credito Club"
+    NAO_INFORMADO = "Nao Informado"
 
 
 def enum_column(enum_class: type[enum.Enum], name: str) -> Enum:

@@ -12,6 +12,7 @@ export const ROTULOS_FORMA: Record<FormaPagamento, string> = {
   Dinheiro: 'Dinheiro',
   'Cartao de Credito': 'Cartão de Crédito',
   'Credito Club': 'Crédito Club',
+  'Nao Informado': 'Não Informado (histórico)',
 }
 
 export interface ValoresComissao {
