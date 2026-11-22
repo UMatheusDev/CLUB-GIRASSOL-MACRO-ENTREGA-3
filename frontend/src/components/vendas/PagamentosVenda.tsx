@@ -73,11 +73,24 @@ export default function PagamentosVenda({
                 })
               }
             >
-              {FORMAS_PAGAMENTO.map((forma) => (
-                <option key={forma} value={forma}>
-                  {ROTULOS_FORMA[forma]}
-                </option>
-              ))}
+              {FORMAS_PAGAMENTO.map((forma) => {
+                const desabilitada = forma === 'Credito Club'
+                return (
+                  <option
+                    key={forma}
+                    value={forma}
+                    disabled={desabilitada}
+                    title={
+                      desabilitada
+                        ? 'Disponível em breve com o sistema de crédito para clientes'
+                        : undefined
+                    }
+                  >
+                    {ROTULOS_FORMA[forma]}
+                    {desabilitada ? ' (Em breve)' : ''}
+                  </option>
+                )
+              })}
             </Select>
 
             <CurrencyInput

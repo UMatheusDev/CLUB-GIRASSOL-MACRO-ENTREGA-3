@@ -44,7 +44,7 @@ const FORMAS: Array<{ chave: string; rotulo: string }> = [
   { chave: 'Pix', rotulo: 'Pix' },
   { chave: 'Dinheiro', rotulo: 'Dinheiro' },
   { chave: 'Cartao de Credito', rotulo: 'Cartão de Crédito' },
-  { chave: 'Credito Club', rotulo: 'Crédito Club' },
+  { chave: 'Credito Club', rotulo: 'Crédito do Club' },
   { chave: 'Nao Informado', rotulo: 'Não Informado (histórico)' },
 ]
 

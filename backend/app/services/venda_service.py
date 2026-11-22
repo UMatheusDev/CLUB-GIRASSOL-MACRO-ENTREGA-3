@@ -300,6 +300,11 @@ class VendaService:
                     "A forma 'Nao Informado' é exclusiva de registros históricos "
                     "e não pode ser usada em novas vendas."
                 )
+            if forma is FormaPagamento.CREDITO_CLUB:
+                raise ValidationError(
+                    "A forma de pagamento Crédito do Club está temporariamente "
+                    "desativada e estará disponível em breve."
+                )
 
             valor = extrair_inteiro(item, "valor", "valor do pagamento")
 

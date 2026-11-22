@@ -3,6 +3,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.models.consignante import Consignante
+from app.models.enums import FormaPagamento
 from app.models.pagamento import Pagamento
 from app.models.peca import Peca
 from app.models.venda import Venda, VendaItem
@@ -464,3 +465,106 @@ def test_venda_sem_desconto_retrocompativel(client):
     assert item["desconto_percentual"] is None
     assert item["desconto_centavos"] == 0
     assert item["valor_vendido"] == 5000
+
+
+def test_bloqueia_venda_com_credito_do_club(client):
+    consignante_id = _criar_consignante(client)
+    peca = _criar_peca(client, consignante_id, 5000)
+
+    response = _vender(
+        client,
+        [peca["id"]],
+        [{"forma_pagamento": "Credito Club", "valor": 5000}],
+    )
+
+    assert response.status_code == 400
+    mensagem = response.get_json()["message"]
+    assert "Crédito do Club" in mensagem
+    assert "em breve" in mensagem
+    assert db.session.query(Venda).count() == 0
+    assert db.session.query(Pagamento).count() == 0
+    assert (
+        client.get(f"/api/pecas/{peca['id']}").get_json()["data"]["status"]
+        == "Disponivel"
+    )
+
+
+def test_bloqueia_venda_dividida_com_credito_do_club(client):
+    consignante_id = _criar_consignante(client)
+    peca = _criar_peca(client, consignante_id, 5000)
+
+    response = _vender(
+        client,
+        [peca["id"]],
+        [
+            {"forma_pagamento": "Pix", "valor": 2500},
+            {"forma_pagamento": "Credito Club", "valor": 2500},
+        ],
+    )
+
+    assert response.status_code == 400
+    assert "Crédito do Club" in response.get_json()["message"]
+    assert db.session.query(Venda).count() == 0
+    assert db.session.query(Pagamento).count() == 0
+    assert (
+        client.get(f"/api/pecas/{peca['id']}").get_json()["data"]["status"]
+        == "Disponivel"
+    )
+
+
+def test_venda_com_formas_ativas_continua_funcionando(client):
+    consignante_id = _criar_consignante(client)
+    peca = _criar_peca(client, consignante_id, 5000)
+
+    response = _vender(
+        client,
+        [peca["id"]],
+        [
+            {"forma_pagamento": "Dinheiro", "valor": 2000},
+            {"forma_pagamento": "Pix", "valor": 1500},
+            {"forma_pagamento": "Cartao de Credito", "valor": 1500},
+        ],
+    )
+
+    assert response.status_code == 201
+    venda = response.get_json()["data"]
+    assert venda["valor_total"] == 5000
+    assert len(venda["pagamentos"]) == 3
+
+
+def test_leitura_historica_de_credito_do_club(client):
+    consignante_id = _criar_consignante(client)
+    peca = _criar_peca(client, consignante_id, 5000)
+    peca_orm = db.session.get(Peca, peca["id"])
+    assert peca_orm is not None
+
+    venda = Venda(
+        valor_total=5000,
+        comissao_loja_total=3250,
+        valor_consignantes_total=1750,
+        itens=[
+            VendaItem(
+                peca=peca_orm,
+                valor_vendido=5000,
+                valor_original_centavos=5000,
+                desconto_centavos=0,
+                comissao_loja=65,
+                comissao_consignante=35,
+            )
+        ],
+        pagamentos=[
+            Pagamento(
+                forma_pagamento=FormaPagamento.CREDITO_CLUB,
+                valor=5000,
+            )
+        ],
+    )
+    db.session.add(venda)
+    db.session.commit()
+
+    vendas = client.get("/api/vendas").get_json()["data"]
+    assert len(vendas) == 1
+    assert vendas[0]["pagamentos"][0]["forma_pagamento"] == "Credito Club"
+
+    relatorio = client.get("/api/relatorios").get_json()["data"]
+    assert relatorio["por_forma_pagamento"]["Credito Club"] == 5000

@@ -13,7 +13,7 @@ export const ROTULOS_FORMA: Record<FormaPagamento, string> = {
   Pix: 'Pix',
   Dinheiro: 'Dinheiro',
   'Cartao de Credito': 'Cartão de Crédito',
-  'Credito Club': 'Crédito Club',
+  'Credito Club': 'Crédito do Club',
   'Nao Informado': 'Não Informado (histórico)',
 }
 
