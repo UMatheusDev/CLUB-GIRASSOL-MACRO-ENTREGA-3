@@ -98,12 +98,10 @@ export default function HistoricoVendas({
           <tbody>
             {vendas.map((venda) => {
               const aberta = expandida === venda.id
-              const pagamentos = venda.pagamentos
-                .map(
-                  (pagamento) =>
-                    `${rotuloForma(pagamento.forma_pagamento)} ${formatarMoeda(pagamento.valor)}`,
-                )
-                .join(' + ')
+              const pagamentos = venda.pagamentos.map((pagamento) => ({
+                forma: rotuloForma(pagamento.forma_pagamento),
+                valor: formatarMoeda(pagamento.valor),
+              }))
 
               return (
                 <VendaLinha
@@ -125,7 +123,7 @@ export default function HistoricoVendas({
 
 interface VendaLinhaProps {
   venda: Venda
-  pagamentos: string
+  pagamentos: Array<{ forma: string; valor: string }>
   aberta: boolean
   onToggle: () => void
   onExcluir: () => void
@@ -152,7 +150,22 @@ function VendaLinha({
         <td className="px-4 py-3 font-medium whitespace-nowrap text-seed-800 tabular-nums">
           {formatarMoeda(venda.valor_total)}
         </td>
-        <td className="px-4 py-3 text-xs text-ink-600">{pagamentos || '—'}</td>
+        <td className="px-4 py-3 text-xs text-ink-600">
+          {pagamentos.length > 0 ? (
+            <div className="flex flex-col gap-1">
+              {pagamentos.map((pagamento, indice) => (
+                <span
+                  key={`${pagamento.forma}-${indice}`}
+                  className="whitespace-nowrap tabular-nums"
+                >
+                  {pagamento.forma} {pagamento.valor}
+                </span>
+              ))}
+            </div>
+          ) : (
+            '—'
+          )}
+        </td>
         <td className="px-4 py-3">
           <span
             className={[
@@ -283,7 +296,20 @@ function VendaLinha({
                 </div>
                 <div className="border-t border-cream-200 pt-2">
                   <p className="text-ink-600">Pagamentos</p>
-                  <p className="mt-1 leading-relaxed">{pagamentos || '—'}</p>
+                  {pagamentos.length > 0 ? (
+                    <div className="mt-1 flex flex-col gap-1">
+                      {pagamentos.map((pagamento, indice) => (
+                        <span
+                          key={`${pagamento.forma}-${indice}`}
+                          className="whitespace-nowrap tabular-nums leading-relaxed"
+                        >
+                          {pagamento.forma} {pagamento.valor}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-1">—</p>
+                  )}
                 </div>
                 <p className="pt-1 font-mono text-[0.6rem] break-all text-ink-600">
                   {venda.identificador_grupo}

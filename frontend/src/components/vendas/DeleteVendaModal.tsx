@@ -64,7 +64,7 @@ export default function DeleteVendaModal({
             disabled={excluindo}
             className="whitespace-nowrap tracking-normal"
           >
-            {excluindo ? 'Excluindo...' : 'Sim, excluir venda'}
+            {excluindo ? 'Excluindo...' : 'Excluir venda'}
           </Button>
         </>
       }
