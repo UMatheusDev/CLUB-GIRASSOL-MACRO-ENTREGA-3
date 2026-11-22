@@ -10,6 +10,7 @@ interface SeletorPecasProps {
   carregando: boolean
   erro: string | null
   idsNoCarrinho: Set<number>
+  nomesConsignantes: Map<number, string>
   onAdicionar: (peca: Peca) => void
 }
 
@@ -20,6 +21,7 @@ export default function SeletorPecas({
   carregando,
   erro,
   idsNoCarrinho,
+  nomesConsignantes,
   onAdicionar,
 }: SeletorPecasProps) {
   const termo = busca.trim()
@@ -30,8 +32,8 @@ export default function SeletorPecas({
         <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-600/60" />
         <Input
           hideLabel
-          label="Buscar peça disponível"
-          placeholder="Buscar peça disponível por código, descrição ou marca..."
+          label="Buscar peça ou consignante"
+          placeholder="Buscar por código, descrição, marca ou consignante..."
           value={busca}
           onChange={(event) => onBuscaChange(event.target.value)}
           className="pl-10"
@@ -66,6 +68,17 @@ export default function SeletorPecas({
             <ul className="max-h-72 divide-y divide-cream-100 overflow-y-auto">
               {resultados.map((peca) => {
                 const noCarrinho = idsNoCarrinho.has(peca.id)
+                const fixa =
+                  peca.comissao_loja === 65 &&
+                  peca.comissao_consignante === 35
+                const rotuloComissao = fixa ? 'Fixa' : 'Variável'
+                const seloComissao =
+                  `${rotuloComissao} · ` +
+                  `${peca.comissao_loja}/${peca.comissao_consignante}%`
+                const detalheComissao =
+                  `Comissão ${rotuloComissao} — Loja: ${peca.comissao_loja}% | ` +
+                  `Consignante: ${peca.comissao_consignante}%`
+
                 return (
                   <li key={peca.id}>
                     <button
@@ -74,19 +87,37 @@ export default function SeletorPecas({
                       onClick={() => onAdicionar(peca)}
                       className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-cream-50 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      <span className="min-w-0">
-                        <span className="block text-xs font-mono text-seed-600">
-                          {peca.codigo}
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono text-xs text-seed-600">
+                            {peca.codigo}
+                          </span>
+                          <span
+                            title={detalheComissao}
+                            className={[
+                              'inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px]',
+                              fixa
+                                ? 'border-cream-300 bg-cream-100 font-medium text-seed-700'
+                                : 'border-petal-300 bg-petal-200 font-semibold text-seed-800',
+                            ].join(' ')}
+                          >
+                            {seloComissao}
+                          </span>
                         </span>
                         <span className="block truncate text-sm text-ink-900">
                           {peca.descricao || 'Sem descrição'}
                         </span>
                         <span className="block text-xs text-ink-600">
-                          {[peca.categoria, peca.tamanho].filter(Boolean).join(' · ') ||
-                            '—'}
+                          {[
+                            peca.categoria,
+                            peca.tamanho,
+                            nomesConsignantes.get(peca.consignante_id),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ') || '—'}
                         </span>
                       </span>
-                      <span className="shrink-0 text-right">
+                      <span className="shrink-0 text-right whitespace-nowrap">
                         <span className="block text-sm font-medium text-seed-800">
                           {formatarMoeda(peca.valor_venda)}
                         </span>

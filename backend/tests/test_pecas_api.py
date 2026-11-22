@@ -23,6 +23,14 @@ def _criar_consignante(client) -> int:
     return response.get_json()["data"]["id"]
 
 
+def _criar_consignante_extra(client, nome: str, cpf: str) -> int:
+    response = client.post(
+        "/api/consignantes", json={"nome": nome, "cpf": cpf}
+    )
+    assert response.status_code == 201, response.get_json()
+    return response.get_json()["data"]["id"]
+
+
 def _criar_peca(client, consignante_id: int, valor: int = 5000, **extras):
     payload = {"consignante_id": consignante_id, "valor_venda": valor, **extras}
     return client.post("/api/pecas", json=payload)
@@ -281,6 +289,106 @@ def test_tipo_comissao_invalido_retorna_400(client):
 
     assert response.status_code == 400
     assert "comissão" in response.get_json()["message"].lower()
+
+
+def test_busca_por_nome_da_consignante(client):
+    maria_id = _criar_consignante(client)
+    carlos_id = _criar_consignante_extra(
+        client, "Carlos Eduardo", "987.654.321-00"
+    )
+
+    peca_maria = _criar_peca(
+        client, maria_id, descricao="Vestido floral"
+    ).get_json()["data"]
+    peca_carlos_1 = _criar_peca(
+        client, carlos_id, descricao="Camisa polo"
+    ).get_json()["data"]
+    peca_carlos_2 = _criar_peca(
+        client, carlos_id, descricao="Jaqueta jeans"
+    ).get_json()["data"]
+
+    completo = client.get(
+        "/api/pecas", query_string={"search": "CARLOS EDUARDO"}
+    ).get_json()["data"]
+    assert {peca["id"] for peca in completo} == {
+        peca_carlos_1["id"],
+        peca_carlos_2["id"],
+    }
+
+    parcial = client.get(
+        "/api/pecas", query_string={"search": "carlos"}
+    ).get_json()["data"]
+    assert len(parcial) == 2
+    assert len({peca["id"] for peca in parcial}) == 2
+
+    maria = client.get(
+        "/api/pecas", query_string={"search": "maria"}
+    ).get_json()["data"]
+    assert [peca["id"] for peca in maria] == [peca_maria["id"]]
+
+    disponiveis = client.get(
+        "/api/pecas",
+        query_string={"search": "carlos", "status": "Disponivel"},
+    ).get_json()["data"]
+    assert {peca["id"] for peca in disponiveis} == {
+        peca_carlos_1["id"],
+        peca_carlos_2["id"],
+    }
+
+
+def test_busca_consignante_com_status_disponivel(client):
+    carlos_id = _criar_consignante_extra(
+        client, "Carlos Eduardo", "987.654.321-00"
+    )
+    disponivel = _criar_peca(
+        client, carlos_id, descricao="Camisa disponivel"
+    ).get_json()["data"]
+    vendida = _criar_peca(
+        client, carlos_id, descricao="Camisa vendida"
+    ).get_json()["data"]
+
+    venda = client.post(
+        "/api/vendas",
+        json={
+            "peca_ids": [vendida["id"]],
+            "pagamentos": [
+                {"forma_pagamento": "Pix", "valor": vendida["valor_venda"]}
+            ],
+        },
+    )
+    assert venda.status_code == 201
+
+    resultados = client.get(
+        "/api/pecas",
+        query_string={"search": "carlos", "status": "Disponivel"},
+    ).get_json()["data"]
+    assert [peca["id"] for peca in resultados] == [disponivel["id"]]
+
+
+def test_busca_preserva_codigo_descricao_e_marca(client):
+    consignante_id = _criar_consignante(client)
+    alvo = _criar_peca(
+        client,
+        consignante_id,
+        descricao="Vestido azul",
+        marca="Levis",
+    ).get_json()["data"]
+    _criar_peca(client, consignante_id, descricao="Jaqueta jeans")
+
+    por_codigo = client.get(
+        "/api/pecas", query_string={"search": alvo["codigo"]}
+    ).get_json()["data"]
+    assert [peca["id"] for peca in por_codigo] == [alvo["id"]]
+
+    por_descricao = client.get(
+        "/api/pecas", query_string={"search": "vestido"}
+    ).get_json()["data"]
+    assert [peca["id"] for peca in por_descricao] == [alvo["id"]]
+
+    por_marca = client.get(
+        "/api/pecas", query_string={"search": "levis"}
+    ).get_json()["data"]
+    assert [peca["id"] for peca in por_marca] == [alvo["id"]]
 
 
 def test_obtem_e_atualiza_peca(client):

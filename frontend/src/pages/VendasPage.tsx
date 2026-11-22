@@ -312,6 +312,7 @@ export default function VendasPage() {
                 carregando={buscando}
                 erro={erroBusca}
                 idsNoCarrinho={idsNoCarrinho}
+                nomesConsignantes={nomesConsignantes}
                 onAdicionar={adicionarPeca}
               />
             </Card>

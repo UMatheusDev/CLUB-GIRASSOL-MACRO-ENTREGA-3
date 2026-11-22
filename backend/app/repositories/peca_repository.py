@@ -2,6 +2,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
+from app.models.consignante import Consignante
 from app.models.peca import Peca
 from app.models.venda import VendaItem
 
@@ -68,12 +69,15 @@ class PecaRepository:
         query = select(Peca)
         if busca:
             termo = f"%{busca.strip()}%"
-            query = query.where(
+            query = query.join(
+                Consignante, Peca.consignante_id == Consignante.id
+            ).where(
                 or_(
                     Peca.codigo.ilike(termo),
                     Peca.descricao.ilike(termo),
                     Peca.marca.ilike(termo),
                     Peca.categoria.ilike(termo),
+                    Consignante.nome.ilike(termo),
                 )
             )
         if status:
