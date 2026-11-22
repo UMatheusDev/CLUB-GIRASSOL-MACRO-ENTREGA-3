@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import Alert from '../components/Alert'
 import Button from '../components/Button'
@@ -7,7 +8,7 @@ import Card from '../components/Card'
 import DataTable, { type Column } from '../components/DataTable'
 import Input from '../components/Input'
 import PageHeader from '../components/PageHeader'
-import { SearchIcon } from '../components/icons'
+import { ReceiptIcon, SearchIcon, TagIcon } from '../components/icons'
 import ConsignanteFormModal from '../components/consignantes/ConsignanteFormModal'
 import DeleteConsignanteModal from '../components/consignantes/DeleteConsignanteModal'
 import { listarConsignantes, type Consignante } from '../services/consignantes'
@@ -99,6 +100,7 @@ export default function ConsignantesPage() {
     {
       key: 'cpf',
       header: 'CPF',
+      className: 'whitespace-nowrap',
       render: (consignante) => (
         <span className="tabular-nums">{consignante.cpf}</span>
       ),
@@ -106,33 +108,66 @@ export default function ConsignantesPage() {
     {
       key: 'telefone',
       header: 'Telefone',
+      className: 'whitespace-nowrap',
       render: (consignante) => consignante.telefone || '—',
     },
     {
       key: 'email',
       header: 'E-mail',
+      className: 'whitespace-nowrap',
       render: (consignante) => consignante.email || '—',
     },
     {
       key: 'acoes',
       header: 'Ações',
       className: 'text-right',
+      headerClassName: 'text-right',
       render: (consignante) => (
-        <div className="flex justify-end gap-1">
-          <Button
-            variant="ghost"
-            className="px-2 py-1 text-xs"
+        <div className="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap sm:gap-1.5">
+          <Link
+            to={`/consignantes/${consignante.id}/consignacao`}
+            title={`Abrir extrato de consignação de ${consignante.nome}`}
+            aria-label={`Abrir extrato de consignação de ${consignante.nome}`}
+            className="group inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-petal-300 bg-cream-100 px-2.5 text-xs font-semibold text-seed-700 transition-all duration-150 hover:-translate-y-px hover:border-petal-400 hover:bg-petal-200 hover:text-seed-800 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-petal-500 sm:min-h-[34px]"
+          >
+            <ReceiptIcon className="h-3.5 w-3.5 shrink-0 text-petal-700 transition-colors duration-150 group-hover:text-seed-700" />
+            <span>Consig.</span>
+          </Link>
+
+          <Link
+            to={`/consignantes/${consignante.id}/pecas`}
+            title={`Ver acervo de peças de ${consignante.nome}`}
+            aria-label={`Ver acervo de peças de ${consignante.nome}`}
+            className="group inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-cream-300 bg-white px-2.5 text-xs font-semibold text-seed-700 transition-all duration-150 hover:-translate-y-px hover:border-seed-800 hover:bg-seed-800 hover:text-cream-50 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-petal-500 sm:min-h-[34px]"
+          >
+            <TagIcon className="h-3.5 w-3.5 shrink-0 text-seed-600 transition-colors duration-150 group-hover:text-petal-300" />
+            <span>Peças</span>
+          </Link>
+
+          <span
+            aria-hidden="true"
+            className="mx-0.5 h-[18px] w-px shrink-0 bg-cream-300"
+          />
+
+          <button
+            type="button"
+            title={`Editar ${consignante.nome}`}
+            aria-label={`Editar ${consignante.nome}`}
             onClick={() => abrirEdicao(consignante)}
+            className="inline-flex min-h-8 cursor-pointer items-center justify-center rounded-full px-2.5 text-xs font-medium text-seed-600 transition-colors duration-150 hover:bg-cream-100 hover:text-seed-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-petal-500 sm:min-h-[34px]"
           >
             Editar
-          </Button>
-          <Button
-            variant="ghost"
-            className="px-2 py-1 text-xs text-rose-700 hover:bg-rose-50 hover:text-rose-800"
+          </button>
+
+          <button
+            type="button"
+            title={`Excluir ${consignante.nome}`}
+            aria-label={`Excluir ${consignante.nome}`}
             onClick={() => setParaExcluir(consignante)}
+            className="inline-flex min-h-8 cursor-pointer items-center justify-center rounded-full px-2.5 text-xs font-medium text-danger-600 transition-colors duration-150 hover:bg-danger-600/10 hover:text-danger-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger-600 sm:min-h-[34px]"
           >
             Excluir
-          </Button>
+          </button>
         </div>
       ),
     },

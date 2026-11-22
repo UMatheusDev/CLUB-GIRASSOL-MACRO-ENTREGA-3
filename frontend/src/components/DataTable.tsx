@@ -5,6 +5,7 @@ export interface Column<T> {
   header: string
   render?: (row: T) => ReactNode
   className?: string
+  headerClassName?: string
 }
 
 interface DataTableProps<T> {
@@ -39,7 +40,12 @@ export default function DataTable<T>({
               <th
                 key={column.key}
                 scope="col"
-                className="px-3 py-3 text-xs font-medium tracking-[0.12em] text-seed-600 uppercase"
+                className={[
+                  'px-3 py-3 text-xs font-medium tracking-[0.12em] text-seed-600 uppercase',
+                  column.headerClassName,
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
               >
                 {column.header}
               </th>
