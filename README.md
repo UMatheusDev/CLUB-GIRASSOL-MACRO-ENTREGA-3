@@ -40,6 +40,7 @@ ClubGirassol/
 ├── docs/
 ├── storage/products/       # fotos locais (não versionadas)
 ├── backups/                # backups (não versionados)
+├── dev.ps1                 # inicia backend + frontend em desenvolvimento
 ├── .gitignore
 └── README.md
 ```
@@ -50,7 +51,32 @@ ClubGirassol/
 - Node.js 20+ (testado com 24.15.0)
 - npm 10+ (testado com 11.12.1)
 
-## Backend
+## Desenvolvimento (um único comando)
+
+Com o ambiente já preparado (seções Backend e Frontend abaixo), inicie tudo a partir
+da raiz do projeto:
+
+```powershell
+.\dev.ps1
+```
+
+O script valida `backend\.venv\Scripts\Activate.ps1` e `frontend\node_modules` e abre
+**duas janelas PowerShell** independentes:
+
+| Janela | Comando | Endereço |
+| --- | --- | --- |
+| Backend | ativa o `.venv` e executa `python run.py` | http://127.0.0.1:5050 |
+| Frontend | `npm run dev` (Vite) | http://localhost:5173 |
+
+- O backend sobe em modo desenvolvimento (`FLASK_ENV=development`, `DEBUG=True`),
+  lendo `FLASK_HOST` e `FLASK_PORT` do `backend/.env`.
+- O Vite faz proxy de `/api` e `/storage` para `http://127.0.0.1:5050`.
+- Feche as duas janelas para encerrar os servidores.
+- Se a política de execução bloquear o script pai:
+  `powershell -ExecutionPolicy Bypass -File .\dev.ps1`.
+- Se o servidor de produção (Waitress) estiver usando a porta 5050, pare-o antes.
+
+## Backend (preparação)
 
 ```powershell
 cd backend
@@ -58,6 +84,11 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env   # ajuste SECRET_KEY
+```
+
+Para iniciar apenas o backend manualmente (o `.\dev.ps1` já faz isso):
+
+```powershell
 python run.py
 ```
 
@@ -74,11 +105,16 @@ Testes e migrações:
 .\.venv\Scripts\alembic.exe revision -m "descricao"   # quando houver modelagem aprovada
 ```
 
-## Frontend
+## Frontend (preparação)
 
 ```powershell
 cd frontend
 npm install
+```
+
+Para iniciar apenas o frontend manualmente (o `.\dev.ps1` já faz isso):
+
+```powershell
 npm run dev
 ```
 
