@@ -14,7 +14,12 @@ import DeletePecaModal from '../components/pecas/DeletePecaModal'
 import PecaFormModal from '../components/pecas/PecaFormModal'
 import PecaThumb from '../components/pecas/PecaThumb'
 import { listarConsignantes, type Consignante } from '../services/consignantes'
-import { listarPecas, type Peca, type StatusPeca } from '../services/pecas'
+import {
+  listarPecas,
+  type Peca,
+  type StatusPeca,
+  type TipoComissaoFiltro,
+} from '../services/pecas'
 import { getApiErrorMessage } from '../services/apiError'
 import { formatarData, formatarMoeda } from '../utils/money'
 import { diasEmEstoque, pecaEstaParada } from '../utils/pecas'
@@ -27,6 +32,8 @@ export default function PecasPage() {
   const [erroConsignantes, setErroConsignantes] = useState(false)
   const [busca, setBusca] = useState('')
   const [statusFiltro, setStatusFiltro] = useState<FiltroStatus>('')
+  const [tipoComissaoFiltro, setTipoComissaoFiltro] =
+    useState<TipoComissaoFiltro>('todas')
   const [versao, setVersao] = useState(0)
   const [carregando, setCarregando] = useState(true)
   const [erroCarga, setErroCarga] = useState<string | null>(null)
@@ -76,6 +83,10 @@ export default function PecasPage() {
         {
           search: busca.trim() || undefined,
           status: statusFiltro || undefined,
+          tipoComissao:
+            tipoComissaoFiltro === 'todas'
+              ? undefined
+              : tipoComissaoFiltro,
         },
         controller.signal,
       )
@@ -97,7 +108,7 @@ export default function PecasPage() {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [busca, statusFiltro, versao])
+  }, [busca, statusFiltro, tipoComissaoFiltro, versao])
 
   function recarregar() {
     setVersao((atual) => atual + 1)
@@ -140,6 +151,8 @@ export default function PecasPage() {
     {
       key: 'codigo',
       header: 'Código',
+      className: 'whitespace-nowrap',
+      headerClassName: 'whitespace-nowrap',
       render: (peca) => (
         <span className="font-mono text-xs text-seed-700">{peca.codigo}</span>
       ),
@@ -164,6 +177,8 @@ export default function PecasPage() {
     {
       key: 'valor',
       header: 'Valor',
+      className: 'whitespace-nowrap',
+      headerClassName: 'whitespace-nowrap',
       render: (peca) => (
         <span className="whitespace-nowrap tabular-nums">
           {formatarMoeda(peca.valor_venda)}
@@ -171,13 +186,51 @@ export default function PecasPage() {
       ),
     },
     {
+      key: 'comissao',
+      header: 'Comissão',
+      className: 'whitespace-nowrap text-center',
+      headerClassName: 'whitespace-nowrap text-center',
+      render: (peca) => {
+        const fixa =
+          peca.comissao_loja === 65 && peca.comissao_consignante === 35
+        const rotulo = fixa ? 'Fixa' : 'Variável'
+        const percentuais = `${peca.comissao_loja}% / ${peca.comissao_consignante}%`
+        const detalhe =
+          `Comissão ${rotulo} — Loja: ${peca.comissao_loja}% | ` +
+          `Consignante: ${peca.comissao_consignante}%`
+
+        return (
+          <div
+            className="flex flex-col items-center gap-1 whitespace-nowrap"
+            title={detalhe}
+          >
+            <span
+              className={[
+                'inline-flex items-center rounded-full border px-2 py-0.5 text-[0.65rem] font-semibold tracking-wide',
+                fixa
+                  ? 'border-cream-300 bg-cream-100 text-seed-700'
+                  : 'border-petal-300 bg-petal-200 text-seed-800',
+              ].join(' ')}
+            >
+              {rotulo}
+            </span>
+            <span className="font-mono text-xs tabular-nums text-ink-600">
+              {percentuais}
+            </span>
+          </div>
+        )
+      },
+    },
+    {
       key: 'status',
       header: 'Status',
+      className: 'whitespace-nowrap',
+      headerClassName: 'whitespace-nowrap',
       render: (peca) => {
         const parada = pecaEstaParada(peca)
         const dias = diasEmEstoque(peca)
         return (
-          <div className="flex flex-col items-start gap-1">
+          <div className="flex flex-col items-start gap-1 whitespace-nowrap">
             <StatusBadge status={peca.status} />
             {parada ? (
               <span
@@ -195,6 +248,8 @@ export default function PecasPage() {
     {
       key: 'entrada',
       header: 'Entrada',
+      className: 'whitespace-nowrap',
+      headerClassName: 'whitespace-nowrap',
       render: (peca) => (
         <span className="whitespace-nowrap">{formatarData(peca.created_at)}</span>
       ),
@@ -203,8 +258,9 @@ export default function PecasPage() {
       key: 'acoes',
       header: 'Ações',
       className: 'text-right',
+      headerClassName: 'text-right',
       render: (peca) => (
-        <div className="flex justify-end gap-1">
+        <div className="flex justify-end gap-1 whitespace-nowrap">
           <Button
             variant="ghost"
             className="px-2 py-1 text-xs"
@@ -225,7 +281,7 @@ export default function PecasPage() {
   ]
 
   const mensagemVazia =
-    busca || statusFiltro
+    busca || statusFiltro || tipoComissaoFiltro !== 'todas'
       ? 'Nenhuma peça encontrada com esses filtros.'
       : 'Nenhuma peça cadastrada ainda.'
 
@@ -264,18 +320,39 @@ export default function PecasPage() {
               className="pl-10"
             />
           </div>
-          <Select
-            hideLabel
-            label="Filtrar por status"
-            value={statusFiltro}
-            onChange={(event) => setStatusFiltro(event.target.value as FiltroStatus)}
-            className="sm:w-44"
-          >
-            <option value="">Todos os status</option>
-            <option value="Disponivel">Disponíveis</option>
-            <option value="Vendida">Vendidas</option>
-            <option value="Cancelada">Canceladas</option>
-          </Select>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Select
+              hideLabel
+              name="status"
+              label="Filtrar por status"
+              value={statusFiltro}
+              onChange={(event) =>
+                setStatusFiltro(event.target.value as FiltroStatus)
+              }
+              className="sm:w-44"
+            >
+              <option value="">Todos os status</option>
+              <option value="Disponivel">Disponíveis</option>
+              <option value="Vendida">Vendidas</option>
+              <option value="Cancelada">Canceladas</option>
+            </Select>
+            <Select
+              hideLabel
+              name="tipo_comissao"
+              label="Filtrar por tipo de comissão"
+              value={tipoComissaoFiltro}
+              onChange={(event) =>
+                setTipoComissaoFiltro(
+                  event.target.value as TipoComissaoFiltro,
+                )
+              }
+              className="sm:w-52"
+            >
+              <option value="todas">Todas as comissões</option>
+              <option value="fixa">Comissão fixa (65/35)</option>
+              <option value="variavel">Comissão variável</option>
+            </Select>
+          </div>
         </div>
 
         <div className="p-4 sm:p-5">

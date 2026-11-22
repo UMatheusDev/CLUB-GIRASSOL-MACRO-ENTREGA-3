@@ -214,6 +214,75 @@ def test_lista_pesquisa_e_filtros(client):
     assert sem_resultado == []
 
 
+def test_lista_filtra_por_tipo_de_comissao(client):
+    consignante_id = _criar_consignante(client)
+    fixa_a = _criar_peca(
+        client, consignante_id, descricao="Fixa A"
+    ).get_json()["data"]
+    _criar_peca(client, consignante_id, descricao="Fixa B")
+    _criar_peca(
+        client,
+        consignante_id,
+        descricao="Variavel 50",
+        comissao_loja=50,
+        comissao_consignante=50,
+    )
+    _criar_peca(
+        client,
+        consignante_id,
+        descricao="Variavel 40",
+        comissao_loja=40,
+        comissao_consignante=60,
+    )
+
+    todas = client.get(
+        "/api/pecas", query_string={"tipo_comissao": "todas"}
+    ).get_json()["data"]
+    assert len(todas) == 4
+
+    fixas = client.get(
+        "/api/pecas", query_string={"tipo_comissao": "fixa"}
+    ).get_json()["data"]
+    assert {peca["descricao"] for peca in fixas} == {"Fixa A", "Fixa B"}
+    assert all(
+        peca["comissao_loja"] == 65 and peca["comissao_consignante"] == 35
+        for peca in fixas
+    )
+
+    variaveis = client.get(
+        "/api/pecas", query_string={"tipo_comissao": "variavel"}
+    ).get_json()["data"]
+    assert {peca["descricao"] for peca in variaveis} == {
+        "Variavel 50",
+        "Variavel 40",
+    }
+
+    client.put(f"/api/pecas/{fixa_a['id']}", json={"status": "Vendida"})
+    fixas_disponiveis = client.get(
+        "/api/pecas",
+        query_string={"tipo_comissao": "fixa", "status": "Disponivel"},
+    ).get_json()["data"]
+    assert [peca["descricao"] for peca in fixas_disponiveis] == ["Fixa B"]
+
+    busca = client.get(
+        "/api/pecas",
+        query_string={"tipo_comissao": "variavel", "search": "40"},
+    ).get_json()["data"]
+    assert [peca["descricao"] for peca in busca] == ["Variavel 40"]
+
+    sem_parametro = client.get("/api/pecas").get_json()["data"]
+    assert len(sem_parametro) == 4
+
+
+def test_tipo_comissao_invalido_retorna_400(client):
+    response = client.get(
+        "/api/pecas", query_string={"tipo_comissao": "qualquer"}
+    )
+
+    assert response.status_code == 400
+    assert "comissão" in response.get_json()["message"].lower()
+
+
 def test_obtem_e_atualiza_peca(client):
     consignante_id = _criar_consignante(client)
     peca_id = _criar_peca(client, consignante_id).get_json()["data"]["id"]

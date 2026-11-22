@@ -31,6 +31,7 @@ def listar_pecas():
         busca=request.args.get("search"),
         status=request.args.get("status"),
         consignante_id=consignante_id,
+        tipo_comissao=request.args.get("tipo_comissao"),
     )
     return success([peca.to_dict() for peca in pecas])
 

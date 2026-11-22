@@ -63,6 +63,7 @@ class PecaRepository:
         busca: str | None = None,
         status: str | None = None,
         consignante_id: int | None = None,
+        tipo_comissao: str = "todas",
     ) -> list[Peca]:
         query = select(Peca)
         if busca:
@@ -79,5 +80,17 @@ class PecaRepository:
             query = query.where(Peca.status == status)
         if consignante_id is not None:
             query = query.where(Peca.consignante_id == consignante_id)
+        if tipo_comissao == "fixa":
+            query = query.where(
+                Peca.comissao_loja == 65,
+                Peca.comissao_consignante == 35,
+            )
+        elif tipo_comissao == "variavel":
+            query = query.where(
+                or_(
+                    Peca.comissao_loja != 65,
+                    Peca.comissao_consignante != 35,
+                )
+            )
         query = query.order_by(Peca.codigo)
         return list(db.session.scalars(query).all())

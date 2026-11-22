@@ -2,6 +2,9 @@ import { api } from './api'
 
 export type StatusPeca = 'Disponivel' | 'Vendida' | 'Cancelada'
 
+export type TipoComissao = 'fixa' | 'variavel'
+export type TipoComissaoFiltro = 'todas' | TipoComissao
+
 export interface Peca {
   id: number
   codigo: string
@@ -23,6 +26,7 @@ export interface PecaFiltros {
   search?: string
   status?: StatusPeca
   consignanteId?: number
+  tipoComissao?: TipoComissao
 }
 
 interface ApiEnvelope<T> {
@@ -38,6 +42,7 @@ export async function listarPecas(
   if (filtros.search) params.search = filtros.search
   if (filtros.status) params.status = filtros.status
   if (filtros.consignanteId) params.consignante_id = filtros.consignanteId
+  if (filtros.tipoComissao) params.tipo_comissao = filtros.tipoComissao
 
   const response = await api.get<ApiEnvelope<Peca[]>>('/api/pecas', {
     params: Object.keys(params).length ? params : undefined,

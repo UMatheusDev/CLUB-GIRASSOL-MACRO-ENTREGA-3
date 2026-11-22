@@ -38,6 +38,20 @@ def _status_por_valor(valor: object) -> StatusPeca:
     raise ValidationError(f"Status inválido. Use um de: {opcoes}.")
 
 
+def _tipo_comissao_por_valor(valor: object) -> str:
+    if valor is None:
+        return "todas"
+    if isinstance(valor, str):
+        normalizado = valor.strip().casefold()
+        if normalizado == "variável":
+            normalizado = "variavel"
+        if normalizado in {"todas", "fixa", "variavel"}:
+            return normalizado
+    raise ValidationError(
+        "Tipo de comissão inválido. Use: todas, fixa ou variavel."
+    )
+
+
 def _validar_comissoes(
     comissao_loja: int | None, comissao_consignante: int | None
 ) -> tuple[int, int]:
@@ -86,10 +100,14 @@ class PecaService:
         busca: str | None = None,
         status: str | None = None,
         consignante_id: int | None = None,
+        tipo_comissao: str | None = None,
     ) -> list[Peca]:
         status_normalizado = _status_por_valor(status).value if status else None
+        tipo_normalizado = _tipo_comissao_por_valor(tipo_comissao)
         termo = (busca or "").strip() or None
-        return self.repository.list_all(termo, status_normalizado, consignante_id)
+        return self.repository.list_all(
+            termo, status_normalizado, consignante_id, tipo_normalizado
+        )
 
     def obter(self, peca_id: int) -> Peca:
         peca = self.repository.get_by_id(peca_id)
