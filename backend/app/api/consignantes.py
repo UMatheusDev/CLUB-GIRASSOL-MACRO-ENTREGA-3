@@ -4,6 +4,9 @@ from app.api import api_bp
 from app.api.helpers import get_json_body
 from app.api.responses import success
 from app.services.consignante_service import ConsignanteService
+from app.services.consignante_relatorio_service import (
+    ConsignanteRelatorioService,
+)
 
 
 @api_bp.post("/consignantes")
@@ -34,3 +37,25 @@ def atualizar_consignante(consignante_id: int):
 def excluir_consignante(consignante_id: int):
     ConsignanteService().excluir(consignante_id)
     return success(None)
+
+
+@api_bp.get("/consignantes/<int:consignante_id>/relatorio-consignacao")
+def relatorio_consignacao(consignante_id: int):
+    relatorio = ConsignanteRelatorioService().relatorio_consignacao(
+        consignante_id,
+        data_inicio=request.args.get("data_inicio"),
+        data_fim=request.args.get("data_fim"),
+    )
+    return success(relatorio)
+
+
+@api_bp.get("/consignantes/<int:consignante_id>/relatorio-pecas")
+def relatorio_pecas_consignante(consignante_id: int):
+    relatorio = ConsignanteRelatorioService().relatorio_pecas(
+        consignante_id,
+        data_inicio=request.args.get("data_inicio"),
+        data_fim=request.args.get("data_fim"),
+        status=request.args.get("status"),
+        tipo_comissao=request.args.get("tipo_comissao"),
+    )
+    return success(relatorio)
