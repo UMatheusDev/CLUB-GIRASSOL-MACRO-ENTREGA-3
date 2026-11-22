@@ -20,6 +20,7 @@ import {
   type Venda,
 } from '../services/vendas'
 import { getApiErrorMessage } from '../services/apiError'
+import { generateId } from '../utils/id'
 import { formatarMoeda, reaisParaCentavos } from '../utils/money'
 import {
   calcularTotais,
@@ -31,7 +32,7 @@ import {
 type Aba = 'pdv' | 'historico'
 
 function novoPagamento(): PagamentoForm {
-  return { uid: crypto.randomUUID(), forma: 'Pix', valor: '' }
+  return { uid: generateId(), forma: 'Pix', valor: '' }
 }
 
 export default function VendasPage() {
