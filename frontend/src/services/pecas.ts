@@ -19,7 +19,17 @@ export interface Peca {
   status: StatusPeca
   comissao_loja: number
   comissao_consignante: number
+  desconto_tipo: 'valor' | 'percentual' | null
+  desconto_percentual: number | null
+  desconto_centavos: number
+  valor_com_desconto_centavos: number
+  em_promocao: boolean
   created_at: string | null
+}
+
+export interface PromocaoPecaPayload {
+  desconto_tipo: 'valor' | 'percentual' | null
+  desconto_valor: number | null
 }
 
 export interface PecaFiltros {
@@ -61,6 +71,17 @@ export async function atualizarPeca(
   formData: FormData,
 ): Promise<Peca> {
   const response = await api.put<ApiEnvelope<Peca>>(`/api/pecas/${id}`, formData)
+  return response.data.data
+}
+
+export async function aplicarPromocaoPeca(
+  id: number,
+  payload: PromocaoPecaPayload,
+): Promise<Peca> {
+  const response = await api.patch<ApiEnvelope<Peca>>(
+    `/api/pecas/${id}/promocao`,
+    payload,
+  )
   return response.data.data
 }
 

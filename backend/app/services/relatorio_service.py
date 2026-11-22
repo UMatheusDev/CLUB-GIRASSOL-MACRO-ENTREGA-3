@@ -50,9 +50,13 @@ class RelatorioService:
         inicio = datetime.combine(inicio_data, time.min) - offset
         fim = datetime.combine(fim_data + timedelta(days=1), time.min) - offset
 
-        total_vendas, total_bruto, comissao_loja, valor_consignantes = (
-            self.repository.resumo_vendas(inicio, fim)
-        )
+        (
+            total_vendas,
+            total_bruto,
+            comissao_loja,
+            valor_consignantes,
+            total_descontos,
+        ) = self.repository.resumo_vendas(inicio, fim)
 
         formas = {forma.value: 0 for forma in FormaPagamento}
         for forma, valor in self.repository.por_forma_pagamento(inicio, fim):
@@ -65,6 +69,7 @@ class RelatorioService:
                 "nome": linha[1],
                 "quantidade_pecas": int(linha[2]),
                 "valor_a_receber": int(linha[3] or 0),
+                "desconto_concedido": int(linha[4] or 0),
             }
             for linha in self.repository.por_consignante(inicio, fim)
         ]
@@ -79,6 +84,7 @@ class RelatorioService:
                 "total_bruto": total_bruto,
                 "comissao_loja": comissao_loja,
                 "valor_consignantes": valor_consignantes,
+                "total_descontos": total_descontos,
                 "ticket_medio": (
                     total_bruto // total_vendas if total_vendas else 0
                 ),

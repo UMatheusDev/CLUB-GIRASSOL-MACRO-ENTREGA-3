@@ -5,7 +5,12 @@ from app.models.pagamento import Pagamento
 from app.models.venda import Venda, VendaItem
 from app.repositories.venda_repository import VendaRepository
 from app.utils.errors import BusinessRuleError, NotFoundError, ValidationError
-from app.utils.money import format_centavos
+from app.utils.money import (
+    calcular_desconto,
+    desconto_basis_points,
+    dividir_valor,
+    format_centavos,
+)
 from app.utils.validation import extrair_inteiro
 
 
@@ -23,16 +28,6 @@ def _forma_pagamento(valor: object) -> FormaPagamento:
 
     opcoes = ", ".join(forma.value for forma in FormaPagamento)
     raise ValidationError(f"Forma de pagamento inválida. Use uma de: {opcoes}.")
-
-
-def dividir_valor(valor: int, percentual_consignante: int) -> tuple[int, int]:
-    """Divide o valor entre loja e consignante sem perder centavos.
-
-    A parte da consignante é arredondada para o centavo mais próximo (meio para
-    cima) e a loja recebe o restante, garantindo `loja + consignante == valor`.
-    """
-    parte_consignante = (valor * percentual_consignante + 50) // 100
-    return valor - parte_consignante, parte_consignante
 
 
 class VendaService:
@@ -68,10 +63,16 @@ class VendaService:
         self.venda_repository.excluir(venda)
         return {"id": venda_id, "identificador_grupo": identificador}
 
-    def realizar_venda(self, peca_ids: object, pagamentos: object) -> Venda:
-        ids = self._normalizar_ids(peca_ids)
+    def realizar_venda(
+        self,
+        peca_ids: object = None,
+        pagamentos: object = None,
+        itens: object = None,
+    ) -> Venda:
+        itens_normalizados = self._normalizar_itens(itens, peca_ids)
         pagamentos_validos = self._normalizar_pagamentos(pagamentos)
 
+        ids = [item["peca_id"] for item in itens_normalizados]
         pecas = self.venda_repository.get_pecas_por_ids(ids)
         por_id = {peca.id: peca for peca in pecas}
 
@@ -93,8 +94,59 @@ class VendaService:
                 + "."
             )
 
-        pecas_ordenadas = [por_id[peca_id] for peca_id in ids]
-        valor_total = sum(peca.valor_venda for peca in pecas_ordenadas)
+        itens_venda: list[VendaItem] = []
+        comissao_loja_total = 0
+        valor_consignantes_total = 0
+        desconto_total = 0
+
+        for entrada in itens_normalizados:
+            peca = por_id[entrada["peca_id"]]
+            valor_original = peca.valor_venda
+
+            if entrada["desconto_informado"]:
+                tipo, percentual, desconto = calcular_desconto(
+                    valor_original,
+                    entrada["desconto_tipo"],
+                    entrada["desconto_valor"],
+                )
+            elif (
+                peca.desconto_tipo == "percentual"
+                and peca.desconto_percentual
+            ):
+                tipo = "percentual"
+                percentual = peca.desconto_percentual
+                desconto = desconto_basis_points(
+                    valor_original, peca.desconto_percentual
+                )
+            elif peca.desconto_tipo == "valor" and peca.desconto_centavos > 0:
+                tipo = "valor"
+                percentual = None
+                desconto = min(peca.desconto_centavos, valor_original)
+            else:
+                tipo, percentual, desconto = None, None, 0
+
+            valor_final = valor_original - desconto
+            parte_loja, parte_consignante = dividir_valor(
+                valor_final, peca.comissao_consignante
+            )
+
+            itens_venda.append(
+                VendaItem(
+                    peca=peca,
+                    valor_vendido=valor_final,
+                    valor_original_centavos=valor_original,
+                    desconto_tipo=tipo,
+                    desconto_percentual=percentual,
+                    desconto_centavos=desconto,
+                    comissao_loja=peca.comissao_loja,
+                    comissao_consignante=peca.comissao_consignante,
+                )
+            )
+            comissao_loja_total += parte_loja
+            valor_consignantes_total += parte_consignante
+            desconto_total += desconto
+
+        valor_total = sum(item.valor_vendido for item in itens_venda)
 
         if valor_total <= 0:
             raise ValidationError("O valor total da venda deve ser maior que zero.")
@@ -114,30 +166,11 @@ class VendaService:
             )
 
         if soma_pagamentos != valor_total:
-            raise BusinessRuleError(
+            raise ValidationError(
                 "A soma dos pagamentos "
                 f"({format_centavos(soma_pagamentos)}) deve ser exatamente igual "
                 f"ao total da venda ({format_centavos(valor_total)}) (RN-07)."
             )
-
-        itens: list[VendaItem] = []
-        comissao_loja_total = 0
-        valor_consignantes_total = 0
-
-        for peca in pecas_ordenadas:
-            parte_loja, parte_consignante = dividir_valor(
-                peca.valor_venda, peca.comissao_consignante
-            )
-            itens.append(
-                VendaItem(
-                    peca=peca,
-                    valor_vendido=peca.valor_venda,
-                    comissao_loja=peca.comissao_loja,
-                    comissao_consignante=peca.comissao_consignante,
-                )
-            )
-            comissao_loja_total += parte_loja
-            valor_consignantes_total += parte_consignante
 
         if comissao_loja_total + valor_consignantes_total != valor_total:
             raise BusinessRuleError(
@@ -148,13 +181,14 @@ class VendaService:
             valor_total=valor_total,
             comissao_loja_total=comissao_loja_total,
             valor_consignantes_total=valor_consignantes_total,
+            desconto_total_centavos=desconto_total,
             status_venda=StatusVenda.CONCLUIDA,
-            itens=itens,
+            itens=itens_venda,
             pagamentos=pagamentos_validos,
         )
 
-        for peca in pecas_ordenadas:
-            peca.status = StatusPeca.VENDIDA
+        for entrada in itens_normalizados:
+            por_id[entrada["peca_id"]].status = StatusPeca.VENDIDA
 
         try:
             return self.venda_repository.registrar_venda(venda)
@@ -162,6 +196,62 @@ class VendaService:
             raise BusinessRuleError(
                 "Não foi possível concluir a venda: conflito de dados."
             ) from exc
+
+    @staticmethod
+    def _normalizar_itens(itens: object, peca_ids: object) -> list[dict]:
+        if itens is not None:
+            if not isinstance(itens, list) or not itens:
+                raise ValidationError("Informe ao menos uma peça para a venda.")
+
+            normalizados: list[dict] = []
+            for item in itens:
+                if not isinstance(item, dict):
+                    raise ValidationError(
+                        "Cada item da venda deve ser um objeto com peca_id."
+                    )
+
+                peca_id = item.get("peca_id")
+                if isinstance(peca_id, bool):
+                    raise ValidationError(
+                        "Os IDs de peça devem ser números inteiros positivos."
+                    )
+                if isinstance(peca_id, int):
+                    valor_id = peca_id
+                elif isinstance(peca_id, str) and peca_id.strip().isdigit():
+                    valor_id = int(peca_id.strip())
+                else:
+                    raise ValidationError(
+                        "Os IDs de peça devem ser números inteiros positivos."
+                    )
+                if valor_id <= 0:
+                    raise ValidationError(
+                        "Os IDs de peça devem ser números inteiros positivos."
+                    )
+
+                normalizados.append(
+                    {
+                        "peca_id": valor_id,
+                        "desconto_tipo": item.get("desconto_tipo"),
+                        "desconto_valor": item.get("desconto_valor"),
+                        "desconto_informado": "desconto_tipo" in item,
+                    }
+                )
+
+            ids = [item["peca_id"] for item in normalizados]
+            if len(set(ids)) != len(ids):
+                raise ValidationError("Há peças repetidas na mesma venda.")
+            return normalizados
+
+        ids = VendaService._normalizar_ids(peca_ids)
+        return [
+            {
+                "peca_id": peca_id,
+                "desconto_tipo": None,
+                "desconto_valor": None,
+                "desconto_informado": False,
+            }
+            for peca_id in ids
+        ]
 
     @staticmethod
     def _normalizar_ids(peca_ids: object) -> list[int]:

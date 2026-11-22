@@ -13,6 +13,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base, TimestampMixin
 from app.utils.datetime import iso_utc
 from app.models.enums import StatusVenda, enum_column
+from app.utils.money import dividir_valor
 
 if TYPE_CHECKING:
     from app.models.pagamento import Pagamento
@@ -43,6 +44,9 @@ class Venda(TimestampMixin, Base):
     valor_total: Mapped[int] = mapped_column(Integer, nullable=False)
     comissao_loja_total: Mapped[int] = mapped_column(Integer, nullable=False)
     valor_consignantes_total: Mapped[int] = mapped_column(Integer, nullable=False)
+    desconto_total_centavos: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     status_venda: Mapped[StatusVenda] = mapped_column(
         enum_column(StatusVenda, "ck_vendas_status"),
         nullable=False,
@@ -68,6 +72,7 @@ class Venda(TimestampMixin, Base):
             "valor_total": self.valor_total,
             "comissao_loja_total": self.comissao_loja_total,
             "valor_consignantes_total": self.valor_consignantes_total,
+            "desconto_total_centavos": self.desconto_total_centavos,
             "status_venda": self.status_venda.value,
             "created_at": iso_utc(self.created_at),
             "itens": [item.to_dict() for item in self.itens],
@@ -106,6 +111,13 @@ class VendaItem(Base):
         index=True,
     )
     valor_vendido: Mapped[int] = mapped_column(Integer, nullable=False)
+    valor_original_centavos: Mapped[int | None] = mapped_column(Integer)
+    desconto_tipo: Mapped[str | None] = mapped_column(String(20))
+    # Basis points: 1500 = 15%.
+    desconto_percentual: Mapped[int | None] = mapped_column(Integer)
+    desconto_centavos: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     comissao_loja: Mapped[int] = mapped_column(Integer, nullable=False)
     comissao_consignante: Mapped[int] = mapped_column(Integer, nullable=False)
 
@@ -114,10 +126,21 @@ class VendaItem(Base):
 
     def to_dict(self) -> dict:
         peca = self.peca
+        valor_original = self.valor_original_centavos or self.valor_vendido
+        loja_centavos, repasse_centavos = dividir_valor(
+            self.valor_vendido, self.comissao_consignante
+        )
         return {
             "id": self.id,
             "peca_id": self.peca_id,
             "valor_vendido": self.valor_vendido,
+            "valor_original_centavos": valor_original,
+            "valor_final_centavos": self.valor_vendido,
+            "desconto_tipo": self.desconto_tipo,
+            "desconto_percentual": self.desconto_percentual,
+            "desconto_centavos": self.desconto_centavos or 0,
+            "loja_centavos": loja_centavos,
+            "repasse_centavos": repasse_centavos,
             "comissao_loja": self.comissao_loja,
             "comissao_consignante": self.comissao_consignante,
             "peca": (

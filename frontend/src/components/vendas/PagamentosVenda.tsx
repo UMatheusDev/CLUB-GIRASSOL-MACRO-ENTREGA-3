@@ -61,7 +61,7 @@ export default function PagamentosVenda({
         {pagamentos.map((pagamento, indice) => (
           <div
             key={pagamento.uid}
-            className="grid items-center gap-2 sm:grid-cols-[1fr_150px_auto]"
+            className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[1fr_150px_auto]"
           >
             <Select
               hideLabel
@@ -106,7 +106,7 @@ export default function PagamentosVenda({
 
       <div className="space-y-2 border-t border-cream-200 bg-cream-50/60 px-5 py-4 text-sm">
         <div className="flex items-center justify-between">
-          <span className="text-ink-600">Total da venda</span>
+          <span className="text-ink-600">Total a pagar</span>
           <span className="tabular-nums">{formatarMoeda(total)}</span>
         </div>
         <div className="flex items-center justify-between">

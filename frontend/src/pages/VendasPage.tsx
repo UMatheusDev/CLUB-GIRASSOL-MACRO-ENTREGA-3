@@ -15,12 +15,16 @@ import { listarPecas, type Peca } from '../services/pecas'
 import {
   listarVendas,
   realizarVenda,
+  type DescontoTipo,
+  type NovoItemVendaPayload,
   type Venda,
 } from '../services/vendas'
 import { getApiErrorMessage } from '../services/apiError'
 import { formatarMoeda, reaisParaCentavos } from '../utils/money'
 import {
   calcularTotais,
+  descontoInicialDaPeca,
+  type ItemCarrinho,
   type PagamentoForm,
 } from '../utils/vendas'
 
@@ -40,7 +44,7 @@ export default function VendasPage() {
   const [versaoPecas, setVersaoPecas] = useState(0)
 
   const [consignantes, setConsignantes] = useState<Consignante[]>([])
-  const [carrinho, setCarrinho] = useState<Peca[]>([])
+  const [carrinho, setCarrinho] = useState<ItemCarrinho[]>([])
   const [pagamentos, setPagamentos] = useState<PagamentoForm[]>([
     novoPagamento(),
   ])
@@ -64,7 +68,7 @@ export default function VendasPage() {
   }, [consignantes])
 
   const idsNoCarrinho = useMemo(
-    () => new Set(carrinho.map((peca) => peca.id)),
+    () => new Set(carrinho.map((item) => item.peca.id)),
     [carrinho],
   )
 
@@ -162,15 +166,41 @@ export default function VendasPage() {
   }, [versaoVendas])
 
   function adicionarPeca(peca: Peca) {
+    const inicial = descontoInicialDaPeca(peca)
     setCarrinho((atual) =>
-      atual.some((item) => item.id === peca.id) ? atual : [...atual, peca],
+      atual.some((item) => item.peca.id === peca.id)
+        ? atual
+        : [
+            ...atual,
+            {
+              peca,
+              descontoTipo: inicial.tipo,
+              descontoValor: inicial.valor,
+            },
+          ],
     )
     setBusca('')
     setResultados([])
   }
 
   function removerPeca(pecaId: number) {
-    setCarrinho((atual) => atual.filter((item) => item.id !== pecaId))
+    setCarrinho((atual) =>
+      atual.filter((item) => item.peca.id !== pecaId),
+    )
+  }
+
+  function alterarDesconto(
+    pecaId: number,
+    tipo: DescontoTipo | null,
+    valor: string,
+  ) {
+    setCarrinho((atual) =>
+      atual.map((item) =>
+        item.peca.id === pecaId
+          ? { ...item, descontoTipo: tipo, descontoValor: valor }
+          : item,
+      ),
+    )
   }
 
   function adicionarPagamento() {
@@ -204,8 +234,27 @@ export default function VendasPage() {
     setSucesso(null)
 
     try {
+      const itens: NovoItemVendaPayload[] = carrinho.map((item) => {
+        if (!item.descontoTipo) {
+          return item.peca.em_promocao
+            ? { peca_id: item.peca.id, desconto_tipo: null }
+            : { peca_id: item.peca.id }
+        }
+
+        const descontoValor =
+          item.descontoTipo === 'valor'
+            ? reaisParaCentavos(item.descontoValor)
+            : Number(item.descontoValor.replace(',', '.'))
+
+        return {
+          peca_id: item.peca.id,
+          desconto_tipo: item.descontoTipo,
+          desconto_valor: descontoValor,
+        }
+      })
+
       const venda = await realizarVenda({
-        peca_ids: carrinho.map((peca) => peca.id),
+        itens,
         pagamentos: pagamentos.map((pagamento) => ({
           forma_pagamento: pagamento.forma,
           valor: reaisParaCentavos(pagamento.valor),
@@ -297,7 +346,7 @@ export default function VendasPage() {
       ) : null}
 
       {aba === 'pdv' ? (
-        <div className="grid gap-6 lg:grid-cols-[1.55fr_1fr]">          <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.55fr_1fr]">          <div className="space-y-4">
             <Card>
               <h2 className="font-display text-lg text-seed-800">
                 Buscar peça
@@ -322,6 +371,7 @@ export default function VendasPage() {
               nomesConsignantes={nomesConsignantes}
               totais={totais}
               onRemover={removerPeca}
+              onAlterarDesconto={alterarDesconto}
             />
           </div>
 

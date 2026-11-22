@@ -56,6 +56,12 @@ class Peca(TimestampMixin, Base):
     comissao_consignante: Mapped[int] = mapped_column(
         Integer, nullable=False, default=35, server_default="35"
     )
+    desconto_tipo: Mapped[str | None] = mapped_column(String(20))
+    # Basis points: 1500 = 15%.
+    desconto_percentual: Mapped[int | None] = mapped_column(Integer)
+    desconto_centavos: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
 
     consignante: Mapped["Consignante"] = relationship(back_populates="pecas")
     venda_itens: Mapped[list["VendaItem"]] = relationship(
@@ -85,6 +91,12 @@ class Peca(TimestampMixin, Base):
             "status": self.status.value,
             "comissao_loja": self.comissao_loja,
             "comissao_consignante": self.comissao_consignante,
+            "desconto_tipo": self.desconto_tipo,
+            "desconto_percentual": self.desconto_percentual,
+            "desconto_centavos": self.desconto_centavos or 0,
+            "valor_com_desconto_centavos": self.valor_venda
+            - (self.desconto_centavos or 0),
+            "em_promocao": (self.desconto_centavos or 0) > 0,
             "created_at": iso_utc(self.created_at),
         }
 

@@ -9,6 +9,8 @@ export type FormaPagamento =
 
 export type StatusVenda = 'Concluida' | 'Cancelada'
 
+export type DescontoTipo = 'valor' | 'percentual'
+
 export interface VendaItemPeca {
   codigo: string
   descricao: string | null
@@ -19,6 +21,14 @@ export interface VendaItem {
   id: number
   peca_id: number
   valor_vendido: number
+  valor_original_centavos: number
+  valor_final_centavos: number
+  desconto_tipo: DescontoTipo | null
+  /** Basis points: 1500 = 15%. */
+  desconto_percentual: number | null
+  desconto_centavos: number
+  loja_centavos: number
+  repasse_centavos: number
   comissao_loja: number
   comissao_consignante: number
   peca: VendaItemPeca | null
@@ -36,6 +46,7 @@ export interface Venda {
   valor_total: number
   comissao_loja_total: number
   valor_consignantes_total: number
+  desconto_total_centavos: number
   status_venda: StatusVenda
   created_at: string | null
   itens: VendaItem[]
@@ -47,8 +58,15 @@ export interface NovoPagamentoPayload {
   valor: number
 }
 
+export interface NovoItemVendaPayload {
+  peca_id: number
+  desconto_tipo?: DescontoTipo | null
+  desconto_valor?: number
+}
+
 export interface NovaVendaPayload {
-  peca_ids: number[]
+  peca_ids?: number[]
+  itens?: NovoItemVendaPayload[]
   pagamentos: NovoPagamentoPayload[]
 }
 

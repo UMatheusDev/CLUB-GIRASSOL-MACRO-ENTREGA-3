@@ -103,7 +103,7 @@ def test_reconciliacao_exata(migracao):
     assert resumo["vendas_itens_divergente"] == 0
     assert resumo["codigo_min"] == "CG-0001"
     assert resumo["codigo_max"] == "CG-0191"
-    assert resumo["revisao"] == "9f3c2a7b1d4e"
+    assert resumo["revisao"] == "a3f67ca93403"
 
 
 def test_quarentena_e_fotos(migracao):

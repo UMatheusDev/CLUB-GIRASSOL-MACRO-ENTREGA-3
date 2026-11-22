@@ -21,23 +21,31 @@ class RelatorioRepository:
             Venda.created_at < fim,
         ]
 
-    def resumo_vendas(self, inicio: datetime, fim: datetime) -> tuple[int, int, int, int]:
-        total_vendas, total_bruto, comissao_loja, valor_consignantes = (
-            db.session.execute(
-                select(
-                    func.count(Venda.id),
-                    func.coalesce(func.sum(Venda.valor_total), 0),
-                    func.coalesce(func.sum(Venda.comissao_loja_total), 0),
-                    func.coalesce(func.sum(Venda.valor_consignantes_total), 0),
-                ).where(*self._filtros_vendas(inicio, fim))
-            ).one()
-        )
+    def resumo_vendas(
+        self, inicio: datetime, fim: datetime
+    ) -> tuple[int, int, int, int, int]:
+        (
+            total_vendas,
+            total_bruto,
+            comissao_loja,
+            valor_consignantes,
+            total_descontos,
+        ) = db.session.execute(
+            select(
+                func.count(Venda.id),
+                func.coalesce(func.sum(Venda.valor_total), 0),
+                func.coalesce(func.sum(Venda.comissao_loja_total), 0),
+                func.coalesce(func.sum(Venda.valor_consignantes_total), 0),
+                func.coalesce(func.sum(Venda.desconto_total_centavos), 0),
+            ).where(*self._filtros_vendas(inicio, fim))
+        ).one()
 
         return (
             int(total_vendas or 0),
             int(total_bruto or 0),
             int(comissao_loja or 0),
             int(valor_consignantes or 0),
+            int(total_descontos or 0),
         )
 
     def por_forma_pagamento(self, inicio: datetime, fim: datetime) -> list:
@@ -65,6 +73,9 @@ class RelatorioRepository:
         valor_a_receber = func.coalesce(func.sum(parte_consignante), 0).label(
             "valor_a_receber"
         )
+        desconto = func.coalesce(
+            func.sum(VendaItem.desconto_centavos), 0
+        ).label("desconto")
         quantidade = func.count(VendaItem.id).label("quantidade")
 
         return list(
@@ -74,6 +85,7 @@ class RelatorioRepository:
                     Consignante.nome,
                     quantidade,
                     valor_a_receber,
+                    desconto,
                 )
                 .select_from(VendaItem)
                 .join(Venda, VendaItem.venda_id == Venda.id)

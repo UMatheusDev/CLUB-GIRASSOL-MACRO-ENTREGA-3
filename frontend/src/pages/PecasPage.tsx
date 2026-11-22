@@ -9,10 +9,11 @@ import Input from '../components/Input'
 import PageHeader from '../components/PageHeader'
 import Select from '../components/Select'
 import StatusBadge from '../components/StatusBadge'
-import { ClockIcon, SearchIcon } from '../components/icons'
+import { ClockIcon, SearchIcon, TagIcon } from '../components/icons'
 import DeletePecaModal from '../components/pecas/DeletePecaModal'
 import PecaFormModal from '../components/pecas/PecaFormModal'
 import PecaThumb from '../components/pecas/PecaThumb'
+import PromocaoPecaModal from '../components/pecas/PromocaoPecaModal'
 import { listarConsignantes, type Consignante } from '../services/consignantes'
 import {
   listarPecas,
@@ -23,6 +24,7 @@ import {
 import { getApiErrorMessage } from '../services/apiError'
 import { formatarData, formatarMoeda } from '../utils/money'
 import { diasEmEstoque, pecaEstaParada } from '../utils/pecas'
+import { rotuloDesconto } from '../utils/vendas'
 
 type FiltroStatus = '' | StatusPeca
 
@@ -40,6 +42,7 @@ export default function PecasPage() {
   const [formAberto, setFormAberto] = useState(false)
   const [emEdicao, setEmEdicao] = useState<Peca | null>(null)
   const [paraExcluir, setParaExcluir] = useState<Peca | null>(null)
+  const [promocaoPeca, setPromocaoPeca] = useState<Peca | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
 
   const nomesConsignantes = useMemo(() => {
@@ -137,6 +140,12 @@ export default function PecasPage() {
     recarregar()
   }
 
+  function tratarPromocaoSalva(mensagem: string) {
+    setPromocaoPeca(null)
+    setFeedback(mensagem)
+    recarregar()
+  }
+
   const colunas: Column<Peca>[] = [
     {
       key: 'foto',
@@ -179,11 +188,30 @@ export default function PecasPage() {
       header: 'Valor',
       className: 'whitespace-nowrap',
       headerClassName: 'whitespace-nowrap',
-      render: (peca) => (
-        <span className="whitespace-nowrap tabular-nums">
-          {formatarMoeda(peca.valor_venda)}
-        </span>
-      ),
+      render: (peca) => {
+        const emPromocao =
+          peca.em_promocao && peca.status === 'Disponivel'
+        if (!emPromocao) {
+          return (
+            <span className="tabular-nums">
+              {formatarMoeda(peca.valor_venda)}
+            </span>
+          )
+        }
+        return (
+          <div className="whitespace-nowrap">
+            <span className="block text-[0.65rem] text-ink-600 line-through">
+              {formatarMoeda(peca.valor_venda)}
+            </span>
+            <span className="block font-medium tabular-nums text-seed-800">
+              {formatarMoeda(peca.valor_com_desconto_centavos)}
+            </span>
+            <span className="mt-0.5 inline-flex rounded-full border border-petal-300 bg-petal-200 px-2 py-0.5 text-[0.65rem] font-semibold text-seed-800">
+              Promo {rotuloDesconto(peca)}
+            </span>
+          </div>
+        )
+      },
     },
     {
       key: 'comissao',
@@ -260,21 +288,41 @@ export default function PecasPage() {
       className: 'text-right',
       headerClassName: 'text-right',
       render: (peca) => (
-        <div className="flex justify-end gap-1 whitespace-nowrap">
-          <Button
-            variant="ghost"
-            className="px-2 py-1 text-xs"
+        <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+          {peca.status === 'Disponivel' ? (
+            <button
+              type="button"
+              title={
+                peca.em_promocao
+                  ? `Editar promoção de ${peca.codigo}`
+                  : `Aplicar promoção em ${peca.codigo}`
+              }
+              onClick={() => setPromocaoPeca(peca)}
+              className={[
+                'inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-medium transition-colors',
+                peca.em_promocao
+                  ? 'border-petal-300 bg-petal-200 font-semibold text-seed-800 hover:border-petal-400 hover:bg-petal-300'
+                  : 'border-cream-300 bg-cream-100 text-seed-700 hover:border-petal-400 hover:bg-cream-200',
+              ].join(' ')}
+            >
+              <TagIcon className="h-3 w-3" />
+              Promoção
+            </button>
+          ) : null}
+          <button
+            type="button"
             onClick={() => abrirEdicao(peca)}
+            className="rounded-full px-2 py-1 text-xs font-medium text-seed-600 transition-colors hover:bg-cream-100 hover:text-seed-800"
           >
             Editar
-          </Button>
-          <Button
-            variant="ghost"
-            className="px-2 py-1 text-xs text-rose-700 hover:bg-rose-50 hover:text-rose-800"
+          </button>
+          <button
+            type="button"
             onClick={() => setParaExcluir(peca)}
+            className="rounded-full px-2 py-1 text-xs font-medium text-danger-600 transition-colors hover:bg-danger-600/10 hover:text-danger-700"
           >
             Excluir
-          </Button>
+          </button>
         </div>
       ),
     },
@@ -307,7 +355,7 @@ export default function PecasPage() {
         </Alert>
       ) : null}
 
-      <Card className="p-0">
+      <Card className="!p-0">
         <div className="flex flex-col gap-3 border-b border-cream-200 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div className="relative w-full max-w-md">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-600/60" />
@@ -370,6 +418,7 @@ export default function PecasPage() {
               rows={pecas}
               keyExtractor={(peca) => peca.id}
               emptyMessage={mensagemVazia}
+              compact
               rowClassName={(peca) =>
                 pecaEstaParada(peca) ? 'bg-amber-50/40' : ''
               }
@@ -385,6 +434,15 @@ export default function PecasPage() {
           consignantes={consignantes}
           onClose={() => setFormAberto(false)}
           onSaved={tratarSalvo}
+        />
+      ) : null}
+
+      {promocaoPeca ? (
+        <PromocaoPecaModal
+          key={promocaoPeca.id}
+          peca={promocaoPeca}
+          onClose={() => setPromocaoPeca(null)}
+          onSaved={tratarPromocaoSalva}
         />
       ) : null}
 

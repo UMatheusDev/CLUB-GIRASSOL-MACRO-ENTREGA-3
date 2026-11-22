@@ -10,6 +10,7 @@ export interface RelatorioResumo {
   total_bruto: number
   comissao_loja: number
   valor_consignantes: number
+  total_descontos: number
   ticket_medio: number
 }
 
@@ -18,6 +19,7 @@ export interface RelatorioConsignante {
   nome: string
   quantidade_pecas: number
   valor_a_receber: number
+  desconto_concedido: number
 }
 
 export interface Relatorio {

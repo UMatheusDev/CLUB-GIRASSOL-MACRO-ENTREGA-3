@@ -6,6 +6,7 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string
   hideLabel?: boolean
   prefixo?: ReactNode
+  sufixo?: ReactNode
   ref?: Ref<HTMLInputElement>
 }
 
@@ -15,6 +16,7 @@ export default function Input({
   error,
   hideLabel = false,
   prefixo,
+  sufixo,
   id,
   className = '',
   ref,
@@ -52,12 +54,18 @@ export default function Input({
             'transition-colors focus:border-petal-500 focus:outline-none focus:ring-2 focus:ring-petal-500/20',
             error ? 'border-rose-400' : 'border-cream-300',
             prefixo ? 'pl-11' : '',
+            sufixo ? 'pr-9' : '',
             className,
           ]
             .filter(Boolean)
             .join(' ')}
           {...props}
         />
+        {sufixo ? (
+          <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-sm text-ink-600">
+            {sufixo}
+          </span>
+        ) : null}
       </div>
       {error ? (
         <p id={`${inputId}-error`} className="text-xs text-rose-600">

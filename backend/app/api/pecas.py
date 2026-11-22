@@ -42,6 +42,12 @@ def obter_peca(peca_id: int):
     return success(peca.to_dict())
 
 
+@api_bp.patch("/pecas/<int:peca_id>/promocao")
+def aplicar_promocao_peca(peca_id: int):
+    peca = PecaService().aplicar_promocao(peca_id, get_json_body())
+    return success(peca.to_dict())
+
+
 @api_bp.put("/pecas/<int:peca_id>")
 def atualizar_peca(peca_id: int):
     payload, foto = _ler_entrada()

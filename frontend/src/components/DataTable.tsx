@@ -14,6 +14,7 @@ interface DataTableProps<T> {
   keyExtractor: (row: T) => string | number
   emptyMessage?: string
   rowClassName?: (row: T) => string
+  compact?: boolean
 }
 
 export default function DataTable<T>({
@@ -22,7 +23,9 @@ export default function DataTable<T>({
   keyExtractor,
   emptyMessage = 'Nenhum registro encontrado.',
   rowClassName,
+  compact = false,
 }: DataTableProps<T>) {
+  const cellX = compact ? 'px-2' : 'px-3'
   if (rows.length === 0) {
     return (
       <p className="rounded-xl border border-dashed border-cream-300 px-4 py-8 text-center text-sm text-ink-600">
@@ -41,7 +44,8 @@ export default function DataTable<T>({
                 key={column.key}
                 scope="col"
                 className={[
-                  'px-3 py-3 text-xs font-medium tracking-[0.12em] text-seed-600 uppercase',
+                  cellX,
+                  'py-3 text-xs font-medium tracking-[0.12em] text-seed-600 uppercase',
                   column.headerClassName,
                 ]
                   .filter(Boolean)
@@ -66,7 +70,7 @@ export default function DataTable<T>({
               {columns.map((column) => (
                 <td
                   key={column.key}
-                  className={['px-3 py-3 align-middle', column.className]
+                  className={[cellX, 'py-3 align-middle', column.className]
                     .filter(Boolean)
                     .join(' ')}
                 >

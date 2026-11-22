@@ -1,5 +1,6 @@
 import type { RelatorioConsignacao, RelatorioPecas } from '../services/consignanteRelatorios'
 import { formatarMoeda } from './money'
+import { rotuloDesconto } from './vendas'
 import {
   PDF_CORES,
   carregarLogoDataUrl,
@@ -96,6 +97,10 @@ export async function exportarConsignacaoPdf(
       ['Peças vendidas no período', String(resumo.pecas_vendidas)],
       ['Peças disponíveis', String(resumo.pecas_disponiveis)],
       ['Total vendido', formatarMoeda(resumo.total_vendido_centavos)],
+      [
+        'Descontos concedidos',
+        formatarMoeda(resumo.total_descontos_centavos),
+      ],
       ['Comissão da loja', formatarMoeda(resumo.total_loja_centavos)],
       ['A receber (repasse)', formatarMoeda(resumo.total_repasse_centavos)],
     ],
@@ -119,8 +124,16 @@ export async function exportarConsignacaoPdf(
       dados.itens.length > 0
         ? dados.itens.map((item) => [
             item.data_venda_formatada,
-            `${item.codigo} · ${item.descricao || 'Sem descrição'}\n(${item.percentual_consignante}% repasse)`,
-            formatarMoeda(item.valor_centavos),
+            `${item.codigo} · ${item.descricao || 'Sem descrição'}\n` +
+              `(${item.percentual_consignante}% repasse` +
+              (item.desconto_centavos > 0
+                ? ` · Promo ${rotuloDesconto(item)}`
+                : '') +
+              ')',
+            `${formatarMoeda(item.valor_centavos)}` +
+              (item.desconto_centavos > 0
+                ? `\n(de ${formatarMoeda(item.valor_original_centavos)})`
+                : ''),
             formatarMoeda(item.loja_centavos),
             formatarMoeda(item.repasse_centavos),
             formatarMoeda(item.acumulado_repasse_centavos),
@@ -130,11 +143,11 @@ export async function exportarConsignacaoPdf(
     headStyles: estiloCabecalhoTabela(),
     columnStyles: {
       0: { cellWidth: 20 },
-      1: { cellWidth: 70 },
-      2: { cellWidth: 23, halign: 'right' },
-      3: { cellWidth: 23, halign: 'right' },
-      4: { cellWidth: 23, halign: 'right' },
-      5: { cellWidth: 23, halign: 'right' },
+      1: { cellWidth: 66 },
+      2: { cellWidth: 27, halign: 'right' },
+      3: { cellWidth: 22, halign: 'right' },
+      4: { cellWidth: 22, halign: 'right' },
+      5: { cellWidth: 25, halign: 'right' },
     },
     alternateRowStyles: ESTILOS_ALTERNADOS,
   })
@@ -257,10 +270,14 @@ export async function exportarPecasConsignantePdf(
       ]],
       body: grupo.itens.map((item) => [
         item.codigo,
-        item.descricao || 'Sem descrição',
+        `${item.descricao || 'Sem descrição'}` +
+          (item.em_promocao ? `\nPromo ${rotuloDesconto(item)}` : ''),
         detalhes(item),
         `${item.percentual_loja}/${item.percentual_consignante}`,
-        formatarMoeda(item.valor_centavos),
+        `${formatarMoeda(item.valor_centavos)}` +
+          (item.em_promocao
+            ? `\n(de ${formatarMoeda(item.valor_original_centavos)})`
+            : ''),
         formatarMoeda(item.loja_centavos),
         formatarMoeda(item.repasse_centavos),
         item.status === 'Disponivel' ? 'Disponível' : 'Vendida',

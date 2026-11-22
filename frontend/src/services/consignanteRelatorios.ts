@@ -16,7 +16,12 @@ export interface ConsignacaoItem {
   descricao: string | null
   percentual_loja: number
   percentual_consignante: number
+  valor_original_centavos: number
   valor_centavos: number
+  desconto_tipo: 'valor' | 'percentual' | null
+  /** Basis points: 1500 = 15%. */
+  desconto_percentual: number | null
+  desconto_centavos: number
   loja_centavos: number
   repasse_centavos: number
   acumulado_repasse_centavos: number
@@ -30,6 +35,7 @@ export interface RelatorioConsignacao {
     pecas_disponiveis: number
     pecas_vendidas: number
     total_vendido_centavos: number
+    total_descontos_centavos: number
     total_loja_centavos: number
     total_repasse_centavos: number
   }
@@ -48,7 +54,14 @@ export interface PecaRelatorioItem {
   tipo_comissao: 'Fixa' | 'Variável'
   percentual_loja: number
   percentual_consignante: number
+  valor_original_centavos: number
   valor_centavos: number
+  valor_com_desconto_centavos: number
+  desconto_tipo: 'valor' | 'percentual' | null
+  /** Basis points: 1500 = 15%. */
+  desconto_percentual: number | null
+  desconto_centavos: number
+  em_promocao: boolean
   loja_centavos: number
   repasse_centavos: number
   status: 'Disponivel' | 'Vendida' | 'Cancelada'

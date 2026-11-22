@@ -287,3 +287,65 @@ def test_relatorio_pecas_erros(client, anon_client):
         ).status_code
         == 401
     )
+
+
+def test_relatorio_consignacao_com_descontos(client):
+    consignante_id = _criar_consignante(client)
+    p1 = _criar_peca(
+        client, consignante_id, 5000, descricao="Fixa com desconto"
+    )
+    p2 = _criar_peca(
+        client,
+        consignante_id,
+        3000,
+        loja=50,
+        consignante=50,
+        descricao="Variável com desconto",
+    )
+
+    response = client.post(
+        "/api/vendas",
+        json={
+            "itens": [
+                {
+                    "peca_id": p1["id"],
+                    "desconto_tipo": "valor",
+                    "desconto_valor": 1000,
+                },
+                {
+                    "peca_id": p2["id"],
+                    "desconto_tipo": "percentual",
+                    "desconto_valor": 10,
+                },
+            ],
+            "pagamentos": [{"forma_pagamento": "Pix", "valor": 6700}],
+        },
+    )
+    assert response.status_code == 201, response.get_json()
+
+    dados = client.get(
+        f"/api/consignantes/{consignante_id}/relatorio-consignacao"
+    ).get_json()["data"]
+
+    assert dados["resumo"]["total_vendido_centavos"] == 6700
+    assert dados["resumo"]["total_descontos_centavos"] == 1300
+    assert dados["resumo"]["total_loja_centavos"] == 3950
+    assert dados["resumo"]["total_repasse_centavos"] == 2750
+
+    primeiro, segundo = dados["itens"]
+    assert primeiro["valor_original_centavos"] == 5000
+    assert primeiro["valor_centavos"] == 4000
+    assert primeiro["desconto_tipo"] == "valor"
+    assert primeiro["desconto_centavos"] == 1000
+    assert primeiro["loja_centavos"] == 2600
+    assert primeiro["repasse_centavos"] == 1400
+    assert primeiro["acumulado_repasse_centavos"] == 1400
+
+    assert segundo["valor_original_centavos"] == 3000
+    assert segundo["valor_centavos"] == 2700
+    assert segundo["desconto_tipo"] == "percentual"
+    assert segundo["desconto_percentual"] == 1000
+    assert segundo["desconto_centavos"] == 300
+    assert segundo["loja_centavos"] == 1350
+    assert segundo["repasse_centavos"] == 1350
+    assert segundo["acumulado_repasse_centavos"] == 2750

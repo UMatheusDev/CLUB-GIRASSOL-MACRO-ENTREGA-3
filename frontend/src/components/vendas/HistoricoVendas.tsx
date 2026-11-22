@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import type { StatusVenda, Venda } from '../../services/vendas'
 import { formatarMoeda } from '../../utils/money'
-import { dividirValor, rotuloForma } from '../../utils/vendas'
+import { dividirValor, rotuloDesconto, rotuloForma } from '../../utils/vendas'
 import Alert from '../Alert'
 import Card from '../Card'
 import { ClockIcon } from '../icons'
@@ -187,7 +187,7 @@ function VendaLinha({
       {aberta ? (
         <tr className="border-b border-cream-100 bg-cream-50/60">
           <td colSpan={6} className="px-4 py-4">
-            <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
               <div className="overflow-hidden rounded-xl border border-cream-200 bg-white">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
@@ -222,7 +222,21 @@ function VendaLinha({
                             {item.peca?.consignante ?? '—'}
                           </td>
                           <td className="px-3 py-2 text-right tabular-nums">
-                            {formatarMoeda(item.valor_vendido)}
+                            <span className="block">
+                              {formatarMoeda(item.valor_vendido)}
+                            </span>
+                            {item.desconto_centavos > 0 ? (
+                              <span className="block text-[0.6rem] text-ink-600">
+                                <span className="line-through">
+                                  {formatarMoeda(
+                                    item.valor_original_centavos,
+                                  )}
+                                </span>{' '}
+                                <span className="font-medium text-petal-700">
+                                  {rotuloDesconto(item)}
+                                </span>
+                              </span>
+                            ) : null}
                           </td>
                           <td className="px-3 py-2 text-right tabular-nums">
                             {formatarMoeda(divisao.loja)}
@@ -241,6 +255,14 @@ function VendaLinha({
                 <p className="text-[0.62rem] tracking-[0.14em] text-seed-600 uppercase">
                   Resumo do grupo
                 </p>
+                {venda.desconto_total_centavos > 0 ? (
+                  <div className="flex items-center justify-between text-petal-700">
+                    <span>Descontos</span>
+                    <span className="tabular-nums">
+                      -{formatarMoeda(venda.desconto_total_centavos)}
+                    </span>
+                  </div>
+                ) : null}
                 <div className="flex items-center justify-between">
                   <span className="text-ink-600">Total</span>
                   <span className="tabular-nums text-seed-800">

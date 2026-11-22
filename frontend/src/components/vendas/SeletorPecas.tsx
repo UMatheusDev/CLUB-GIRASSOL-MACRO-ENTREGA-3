@@ -1,5 +1,6 @@
 import type { Peca } from '../../services/pecas'
 import { formatarMoeda } from '../../utils/money'
+import { rotuloDesconto } from '../../utils/vendas'
 import Input from '../Input'
 import { SearchIcon } from '../icons'
 
@@ -103,6 +104,14 @@ export default function SeletorPecas({
                           >
                             {seloComissao}
                           </span>
+                          {peca.em_promocao ? (
+                            <span
+                              title={`Promoção: ${rotuloDesconto(peca)}`}
+                              className="inline-flex items-center whitespace-nowrap rounded-full border border-petal-300 bg-petal-200 px-2 py-0.5 text-[11px] font-semibold text-seed-800"
+                            >
+                              Promo {rotuloDesconto(peca)}
+                            </span>
+                          ) : null}
                         </span>
                         <span className="block truncate text-sm text-ink-900">
                           {peca.descricao || 'Sem descrição'}
@@ -118,8 +127,17 @@ export default function SeletorPecas({
                         </span>
                       </span>
                       <span className="shrink-0 text-right whitespace-nowrap">
+                        {peca.em_promocao ? (
+                          <span className="block text-[0.65rem] text-ink-600 line-through">
+                            {formatarMoeda(peca.valor_venda)}
+                          </span>
+                        ) : null}
                         <span className="block text-sm font-medium text-seed-800">
-                          {formatarMoeda(peca.valor_venda)}
+                          {formatarMoeda(
+                            peca.em_promocao
+                              ? peca.valor_com_desconto_centavos
+                              : peca.valor_venda,
+                          )}
                         </span>
                         <span className="text-[0.65rem] text-ink-600">
                           {noCarrinho ? 'No carrinho' : 'Adicionar'}

@@ -10,6 +10,12 @@ from app.models.peca import Peca
 from app.repositories.consignante_repository import ConsignanteRepository
 from app.repositories.peca_repository import PecaRepository
 from app.utils.errors import BusinessRuleError, NotFoundError, ValidationError
+from app.utils.money import (
+    calcular_desconto,
+    desconto_basis_points,
+    tipo_desconto,
+    valor_vazio,
+)
 from app.utils.storage import delete_product_photo, save_product_photo
 from app.utils.validation import extrair_inteiro, extrair_texto
 
@@ -115,6 +121,36 @@ class PecaService:
             raise NotFoundError("Peça não encontrada.")
         return peca
 
+    def aplicar_promocao(self, peca_id: int, payload: dict) -> Peca:
+        peca = self.obter(peca_id)
+
+        if peca.status is not StatusPeca.DISPONIVEL:
+            raise ValidationError(
+                "Somente peças disponíveis podem receber ou alterar promoção. "
+                f"Status atual: {peca.status.value}."
+            )
+
+        tipo_normalizado = tipo_desconto(payload.get("desconto_tipo"))
+        if tipo_normalizado is None or (
+            tipo_normalizado == "valor"
+            and valor_vazio(payload.get("desconto_valor"))
+        ):
+            peca.desconto_tipo = None
+            peca.desconto_percentual = None
+            peca.desconto_centavos = 0
+            return self.repository.save(peca)
+
+        tipo, percentual, desconto = calcular_desconto(
+            peca.valor_venda,
+            tipo_normalizado,
+            payload.get("desconto_valor"),
+        )
+
+        peca.desconto_tipo = tipo
+        peca.desconto_percentual = percentual
+        peca.desconto_centavos = desconto
+        return self.repository.save(peca)
+
     def criar(self, payload: dict, foto: FileStorage | None = None) -> Peca:
         consignante_id = extrair_inteiro(payload, "consignante_id", "consignante_id")
         consignante = self.consignante_repository.get_by_id(consignante_id)
@@ -195,6 +231,15 @@ class PecaService:
             valor_venda = extrair_inteiro(payload, "valor_venda", "valor de venda")
             if valor_venda < 0:
                 raise ValidationError("O valor de venda não pode ser negativo.")
+            if (
+                peca.desconto_tipo == "valor"
+                and peca.desconto_centavos > valor_venda
+            ):
+                raise ValidationError(
+                    "O novo valor de venda é menor que o desconto fixo da "
+                    "promoção. Ajuste ou remova a promoção antes de alterar "
+                    "o preço."
+                )
 
         comissoes = None
         if "comissao_loja" in payload or "comissao_consignante" in payload:
@@ -219,6 +264,10 @@ class PecaService:
             )
         if valor_venda is not None:
             peca.valor_venda = valor_venda
+            if peca.desconto_tipo == "percentual" and peca.desconto_percentual:
+                peca.desconto_centavos = desconto_basis_points(
+                    valor_venda, peca.desconto_percentual
+                )
         if comissoes is not None:
             peca.comissao_loja, peca.comissao_consignante = comissoes
         if status is not None:

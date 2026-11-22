@@ -24,9 +24,31 @@ def _criar_peca(client, consignante_id: int, valor: int) -> dict:
     return response.get_json()["data"]
 
 
+def _criar_peca_com_comissao(
+    client, consignante_id: int, valor: int, loja: int, consignante: int
+) -> dict:
+    response = client.post(
+        "/api/pecas",
+        json={
+            "consignante_id": consignante_id,
+            "valor_venda": valor,
+            "comissao_loja": loja,
+            "comissao_consignante": consignante,
+        },
+    )
+    assert response.status_code == 201, response.get_json()
+    return response.get_json()["data"]
+
+
 def _vender(client, peca_ids, pagamentos):
     return client.post(
         "/api/vendas", json={"peca_ids": peca_ids, "pagamentos": pagamentos}
+    )
+
+
+def _vender_itens(client, itens, pagamentos):
+    return client.post(
+        "/api/vendas", json={"itens": itens, "pagamentos": pagamentos}
     )
 
 
@@ -91,7 +113,7 @@ def test_soma_de_pagamentos_divergente_aborta_sem_persistir(client):
         [{"forma_pagamento": "Pix", "valor": 7999}],
     )
 
-    assert response.status_code == 409
+    assert response.status_code == 400
     assert "rn-07" in response.get_json()["message"].lower()
 
     assert db.session.query(Venda).count() == 0
@@ -277,3 +299,168 @@ def test_rejeita_forma_pagamento_nao_informado(client):
 
     assert response.status_code == 400
     assert "históricos" in response.get_json()["message"]
+
+
+def test_venda_com_desconto_em_valor_fixa_e_variavel(client):
+    consignante_id = _criar_consignante(client)
+    fixa = _criar_peca(client, consignante_id, 5000)
+    variavel = _criar_peca_com_comissao(client, consignante_id, 5000, 50, 50)
+
+    response = _vender_itens(
+        client,
+        [
+            {
+                "peca_id": fixa["id"],
+                "desconto_tipo": "valor",
+                "desconto_valor": 1000,
+            },
+            {
+                "peca_id": variavel["id"],
+                "desconto_tipo": "valor",
+                "desconto_valor": 500,
+            },
+        ],
+        [{"forma_pagamento": "Pix", "valor": 8500}],
+    )
+
+    assert response.status_code == 201, response.get_json()
+    venda = response.get_json()["data"]
+    assert venda["valor_total"] == 8500
+    assert venda["desconto_total_centavos"] == 1500
+    assert venda["comissao_loja_total"] == 4850
+    assert venda["valor_consignantes_total"] == 3650
+
+    item_fixa, item_variavel = venda["itens"]
+    assert item_fixa["valor_original_centavos"] == 5000
+    assert item_fixa["desconto_centavos"] == 1000
+    assert item_fixa["valor_vendido"] == 4000
+    assert item_fixa["valor_final_centavos"] == 4000
+    assert item_fixa["loja_centavos"] == 2600
+    assert item_fixa["repasse_centavos"] == 1400
+    assert item_fixa["loja_centavos"] + item_fixa["repasse_centavos"] == 4000
+
+    assert item_variavel["valor_original_centavos"] == 5000
+    assert item_variavel["desconto_centavos"] == 500
+    assert item_variavel["valor_vendido"] == 4500
+    assert item_variavel["loja_centavos"] == 2250
+    assert item_variavel["repasse_centavos"] == 2250
+    assert (
+        item_variavel["loja_centavos"] + item_variavel["repasse_centavos"]
+        == 4500
+    )
+
+
+def test_venda_com_desconto_percentual_e_arredondamento(client):
+    consignante_id = _criar_consignante(client)
+    peca = _criar_peca(client, consignante_id, 3333)
+
+    response = _vender_itens(
+        client,
+        [
+            {
+                "peca_id": peca["id"],
+                "desconto_tipo": "percentual",
+                "desconto_valor": 15,
+            }
+        ],
+        [{"forma_pagamento": "Pix", "valor": 2833}],
+    )
+
+    assert response.status_code == 201, response.get_json()
+    venda = response.get_json()["data"]
+    item = venda["itens"][0]
+    assert item["desconto_percentual"] == 1500
+    assert item["desconto_centavos"] == 500
+    assert item["valor_vendido"] == 2833
+    assert item["loja_centavos"] == 1841
+    assert item["repasse_centavos"] == 992
+    assert venda["desconto_total_centavos"] == 500
+    assert venda["valor_total"] == 2833
+
+
+def test_venda_mista_com_descontos_e_pagamento_liquido(client):
+    consignante_id = _criar_consignante(client)
+    p1 = _criar_peca(client, consignante_id, 5000)
+    p2 = _criar_peca_com_comissao(client, consignante_id, 3333, 50, 50)
+    p3 = _criar_peca(client, consignante_id, 2000)
+
+    response = _vender_itens(
+        client,
+        [
+            {
+                "peca_id": p1["id"],
+                "desconto_tipo": "valor",
+                "desconto_valor": 1000,
+            },
+            {
+                "peca_id": p2["id"],
+                "desconto_tipo": "percentual",
+                "desconto_valor": 10,
+            },
+            {"peca_id": p3["id"]},
+        ],
+        [{"forma_pagamento": "Pix", "valor": 9000}],
+    )
+
+    assert response.status_code == 201, response.get_json()
+    venda = response.get_json()["data"]
+    assert venda["valor_total"] == 9000
+    assert venda["desconto_total_centavos"] == 1333
+    assert venda["comissao_loja_total"] == 5400
+    assert venda["valor_consignantes_total"] == 3600
+    assert (
+        venda["comissao_loja_total"] + venda["valor_consignantes_total"]
+        == venda["valor_total"]
+    )
+
+    itens = venda["itens"]
+    assert itens[0]["valor_vendido"] == 4000
+    assert itens[1]["desconto_centavos"] == 333
+    assert itens[1]["valor_vendido"] == 3000
+    assert itens[2]["desconto_centavos"] == 0
+    assert itens[2]["valor_vendido"] == 2000
+
+
+def test_venda_valida_descontos_invalidos(client):
+    consignante_id = _criar_consignante(client)
+    peca = _criar_peca(client, consignante_id, 5000)
+
+    def vender(desconto_tipo, desconto_valor, total=5000):
+        return _vender_itens(
+            client,
+            [
+                {
+                    "peca_id": peca["id"],
+                    "desconto_tipo": desconto_tipo,
+                    "desconto_valor": desconto_valor,
+                }
+            ],
+            [{"forma_pagamento": "Pix", "valor": total}],
+        )
+
+    assert vender("valor", -100).status_code == 400
+    assert vender("valor", 6000).status_code == 400
+    assert vender("percentual", 101).status_code == 400
+    assert vender("percentual", 0).status_code == 400
+    assert vender("outro", 100).status_code == 400
+    assert vender(None, 100).status_code == 400
+    assert vender("valor", 1000, total=3999).status_code == 400
+
+
+def test_venda_sem_desconto_retrocompativel(client):
+    consignante_id = _criar_consignante(client)
+    peca = _criar_peca(client, consignante_id, 5000)
+
+    response = _vender(
+        client, [peca["id"]], [{"forma_pagamento": "Pix", "valor": 5000}]
+    )
+
+    assert response.status_code == 201
+    venda = response.get_json()["data"]
+    assert venda["desconto_total_centavos"] == 0
+    item = venda["itens"][0]
+    assert item["valor_original_centavos"] == 5000
+    assert item["desconto_tipo"] is None
+    assert item["desconto_percentual"] is None
+    assert item["desconto_centavos"] == 0
+    assert item["valor_vendido"] == 5000

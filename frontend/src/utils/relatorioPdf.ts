@@ -129,6 +129,10 @@ export async function exportarRelatorioPdf(relatorio: Relatorio): Promise<void> 
     body: [
       ['Total de vendas', String(relatorio.resumo.total_vendas)],
       ['Total bruto', formatarMoeda(relatorio.resumo.total_bruto)],
+      [
+        'Descontos (promoções)',
+        formatarMoeda(relatorio.resumo.total_descontos),
+      ],
       ['Comissão da loja', formatarMoeda(relatorio.resumo.comissao_loja)],
       [
         'Repasse às consignantes',
@@ -178,30 +182,52 @@ export async function exportarRelatorioPdf(relatorio: Relatorio): Promise<void> 
     (total, item) => total + item.valor_a_receber,
     0,
   )
+  const totalDescontos = relatorio.por_consignante.reduce(
+    (total, item) => total + item.desconto_concedido,
+    0,
+  )
 
   autoTable(doc, {
     startY: posicaoY + 4,
     theme: 'grid',
-    head: [['#', 'Consignante', 'Peças', 'Valor a receber']],
+    head: [['#', 'Consignante', 'Peças', 'Descontos', 'Valor a receber']],
     body:
       relatorio.por_consignante.length > 0
         ? relatorio.por_consignante.map((item) => [
             String(item.consignante_id),
             item.nome,
             String(item.quantidade_pecas),
+            item.desconto_concedido > 0
+              ? formatarMoeda(item.desconto_concedido)
+              : '—',
             formatarMoeda(item.valor_a_receber),
           ])
-        : [['—', 'Nenhuma venda no período', '0', formatarMoeda(0)]],
+        : [
+            [
+              '—',
+              'Nenhuma venda no período',
+              '0',
+              formatarMoeda(0),
+              formatarMoeda(0),
+            ],
+          ],
     foot: [
-      ['', 'Total', String(totalPecas), formatarMoeda(totalReceber)],
+      [
+        '',
+        'Total',
+        String(totalPecas),
+        formatarMoeda(totalDescontos),
+        formatarMoeda(totalReceber),
+      ],
     ],
     styles: { font: 'helvetica', fontSize: 9, textColor: COR.ink },
     headStyles: { fillColor: COR.gold, textColor: COR.seed, fontStyle: 'bold' },
     footStyles: { fillColor: [240, 232, 218], textColor: COR.seed, fontStyle: 'bold' },
     columnStyles: {
       0: { cellWidth: 10 },
-      2: { halign: 'right', cellWidth: 18 },
-      3: { halign: 'right', cellWidth: 38 },
+      2: { halign: 'right', cellWidth: 16 },
+      3: { halign: 'right', cellWidth: 32 },
+      4: { halign: 'right', cellWidth: 36 },
     },
     alternateRowStyles: { fillColor: [250, 246, 238] },
   })

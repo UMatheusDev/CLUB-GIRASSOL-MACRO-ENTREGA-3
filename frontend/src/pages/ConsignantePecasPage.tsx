@@ -23,6 +23,7 @@ import { obterRelatorioPecas } from '../services/consignanteRelatorios'
 import { getApiErrorMessage } from '../services/apiError'
 import { formatarMoeda } from '../utils/money'
 import { exportarPecasConsignantePdf } from '../utils/consignantePdf'
+import { rotuloDesconto } from '../utils/vendas'
 
 function detalhes(item: PecaRelatorioItem): string {
   return (
@@ -129,9 +130,18 @@ export default function ConsignantePecasPage() {
       key: 'descricao',
       header: 'Descrição',
       render: (item) => (
-        <span className="text-sm text-ink-900">
-          {item.descricao || 'Sem descrição'}
-        </span>
+        <div>
+          <span className="text-sm text-ink-900">
+            {item.descricao || 'Sem descrição'}
+          </span>
+          {item.em_promocao ? (
+            <span className="mt-0.5 block">
+              <span className="inline-flex rounded-full border border-petal-300 bg-petal-200 px-2 py-0.5 text-[0.65rem] font-semibold text-seed-800">
+                Promo {rotuloDesconto(item)}
+              </span>
+            </span>
+          ) : null}
+        </div>
       ),
     },
     {
@@ -152,7 +162,21 @@ export default function ConsignantePecasPage() {
       key: 'valor',
       header: 'Valor',
       className: 'text-right whitespace-nowrap',
-      render: (item) => formatarMoeda(item.valor_centavos),
+      render: (item) => {
+        if (!item.em_promocao) {
+          return formatarMoeda(item.valor_centavos)
+        }
+        return (
+          <div className="text-right">
+            <span className="block text-[0.65rem] text-ink-600 line-through">
+              {formatarMoeda(item.valor_original_centavos)}
+            </span>
+            <span className="block font-medium text-seed-800">
+              {formatarMoeda(item.valor_centavos)}
+            </span>
+          </div>
+        )
+      },
     },
     {
       key: 'loja',
@@ -247,7 +271,7 @@ export default function ConsignantePecasPage() {
       <Card>
         <form
           onSubmit={aplicar}
-          className="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto_auto]"
+          className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto_auto]"
         >
           <Input
             label="Cadastro de"
@@ -306,7 +330,7 @@ export default function ConsignantePecasPage() {
         </Card>
       ) : dados ? (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[
               ['Peças', String(dados.resumo.total_pecas)],
               ['Valor total', formatarMoeda(dados.resumo.valor_total_centavos)],

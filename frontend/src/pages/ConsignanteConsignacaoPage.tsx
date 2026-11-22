@@ -20,6 +20,7 @@ import { getApiErrorMessage } from '../services/apiError'
 import { formatarMoeda } from '../utils/money'
 import { dataHoje, primeiroDiaMesAtual, periodoMesAnterior } from '../utils/periodo'
 import { exportarConsignacaoPdf } from '../utils/consignantePdf'
+import { rotuloDesconto } from '../utils/vendas'
 
 export default function ConsignanteConsignacaoPage() {
   const { consignanteId } = useParams()
@@ -130,6 +131,14 @@ export default function ConsignanteConsignacaoPage() {
           <p className="text-sm text-ink-900">
             {item.descricao || 'Sem descrição'}
           </p>
+          {item.desconto_centavos > 0 ? (
+            <span
+              title={`Desconto aplicado: ${formatarMoeda(item.desconto_centavos)}`}
+              className="mt-1 inline-flex rounded-full border border-petal-300 bg-petal-200 px-2 py-0.5 text-[0.65rem] font-semibold text-seed-800"
+            >
+              Promo {rotuloDesconto(item)}
+            </span>
+          ) : null}
         </div>
       ),
     },
@@ -137,7 +146,18 @@ export default function ConsignanteConsignacaoPage() {
       key: 'valor',
       header: 'Valor',
       className: 'text-right',
-      render: (item) => formatarMoeda(item.valor_centavos),
+      render: (item) => (
+        <div className="text-right">
+          <span className="block tabular-nums">
+            {formatarMoeda(item.valor_centavos)}
+          </span>
+          {item.desconto_centavos > 0 ? (
+            <span className="block text-[0.65rem] text-ink-600 line-through">
+              {formatarMoeda(item.valor_original_centavos)}
+            </span>
+          ) : null}
+        </div>
+      ),
     },
     {
       key: 'loja',
@@ -213,7 +233,7 @@ export default function ConsignanteConsignacaoPage() {
       <Card>
         <form
           onSubmit={handleSubmit}
-          className="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_auto_auto_auto]"
+          className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_auto_auto_auto]"
         >
           <Input
             label="Data inicial"
@@ -257,12 +277,13 @@ export default function ConsignanteConsignacaoPage() {
         </Card>
       ) : resumo ? (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-7">
             {[
               ['Peças cadastradas', String(resumo.pecas_cadastradas)],
               ['Vendidas no período', String(resumo.pecas_vendidas)],
               ['Disponíveis', String(resumo.pecas_disponiveis)],
               ['Total vendido', formatarMoeda(resumo.total_vendido_centavos)],
+              ['Descontos', formatarMoeda(resumo.total_descontos_centavos)],
               ['Loja', formatarMoeda(resumo.total_loja_centavos)],
               ['A receber', formatarMoeda(resumo.total_repasse_centavos)],
             ].map(([rotulo, valor]) => (

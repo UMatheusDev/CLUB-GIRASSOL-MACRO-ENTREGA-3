@@ -136,12 +136,24 @@ export default function RelatoriosPage() {
       key: 'pecas',
       header: 'Peças vendidas',
       className: 'text-right',
+      headerClassName: 'text-right',
       render: (item) => item.quantidade_pecas,
+    },
+    {
+      key: 'descontos',
+      header: 'Descontos',
+      className: 'text-right whitespace-nowrap',
+      headerClassName: 'text-right whitespace-nowrap',
+      render: (item) =>
+        item.desconto_concedido > 0
+          ? formatarMoeda(item.desconto_concedido)
+          : '—',
     },
     {
       key: 'valor',
       header: 'Valor a receber',
       className: 'text-right',
+      headerClassName: 'text-right',
       render: (item) => (
         <span className="tabular-nums">{formatarMoeda(item.valor_a_receber)}</span>
       ),
@@ -190,7 +202,7 @@ export default function RelatoriosPage() {
       <Card>
         <form
           onSubmit={handleSubmit}
-          className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto]"
+          className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto]"
         >
           <Input
             label="Data inicial"
@@ -239,7 +251,7 @@ export default function RelatoriosPage() {
               Período consultado · {dados.periodo.data_inicio} a{' '}
               {dados.periodo.data_fim}
             </p>
-            <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+            <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
               <Card className="p-5">
                 <p className="text-xs font-medium tracking-[0.12em] text-seed-600 uppercase">
                   Total de vendas
@@ -257,6 +269,15 @@ export default function RelatoriosPage() {
                   {formatarMoeda(dados.resumo.total_bruto)}
                 </p>
                 <p className="mt-1 text-xs text-ink-600">Faturamento do período</p>
+              </Card>
+              <Card className="p-5">
+                <p className="text-xs font-medium tracking-[0.12em] text-seed-600 uppercase">
+                  Descontos (promoções)
+                </p>
+                <p className="mt-3 font-display text-3xl break-words text-seed-800">
+                  {formatarMoeda(dados.resumo.total_descontos)}
+                </p>
+                <p className="mt-1 text-xs text-ink-600">Concedidos no período</p>
               </Card>
               <Card className="p-5">
                 <p className="text-xs font-medium tracking-[0.12em] text-seed-600 uppercase">
@@ -288,7 +309,7 @@ export default function RelatoriosPage() {
             </div>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-[1fr_1.5fr]">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.5fr]">
             <Card>
               <h2 className="font-display text-lg text-seed-800">
                 Formas de pagamento

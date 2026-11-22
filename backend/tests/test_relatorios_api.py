@@ -64,6 +64,7 @@ def test_relatorio_resumo_consignantes_e_formas(client):
             "nome": "Maria Silva",
             "quantidade_pecas": 2,
             "valor_a_receber": 2800,
+            "desconto_concedido": 0,
         }
     ]
 
@@ -124,3 +125,47 @@ def test_relatorio_valida_datas(client):
 
 def test_relatorio_exige_autenticacao(anon_client):
     assert anon_client.get("/api/relatorios").status_code == 401
+
+
+def test_relatorio_inclui_descontos_e_totais_liquidos(client):
+    consignante_id = _criar_consignante(client)
+    p1 = _criar_peca(client, consignante_id, 5000)
+    p2 = _criar_peca(client, consignante_id, 3000)
+
+    response = client.post(
+        "/api/vendas",
+        json={
+            "itens": [
+                {
+                    "peca_id": p1["id"],
+                    "desconto_tipo": "valor",
+                    "desconto_valor": 1000,
+                },
+                {
+                    "peca_id": p2["id"],
+                    "desconto_tipo": "percentual",
+                    "desconto_valor": 10,
+                },
+            ],
+            "pagamentos": [{"forma_pagamento": "Pix", "valor": 6700}],
+        },
+    )
+    assert response.status_code == 201, response.get_json()
+
+    dados = client.get("/api/relatorios").get_json()["data"]
+
+    assert dados["resumo"]["total_vendas"] == 1
+    assert dados["resumo"]["total_bruto"] == 6700
+    assert dados["resumo"]["total_descontos"] == 1300
+    assert dados["resumo"]["comissao_loja"] == 4355
+    assert dados["resumo"]["valor_consignantes"] == 2345
+    assert dados["por_consignante"] == [
+        {
+            "consignante_id": consignante_id,
+            "nome": "Maria Silva",
+            "quantidade_pecas": 2,
+            "valor_a_receber": 2345,
+            "desconto_concedido": 1300,
+        }
+    ]
+    assert dados["por_forma_pagamento"]["Pix"] == 6700

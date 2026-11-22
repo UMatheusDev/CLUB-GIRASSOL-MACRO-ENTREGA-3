@@ -56,9 +56,12 @@ class ConsignanteRelatorioService:
         total_vendido = 0
         total_loja = 0
         total_repasse = 0
+        total_descontos = 0
         percentuais: set[int] = set()
 
         for item, venda, peca in linhas:
+            valor_original = item.valor_original_centavos or item.valor_vendido
+            desconto_centavos = item.desconto_centavos or 0
             loja_centavos, repasse_centavos = dividir_valor(
                 item.valor_vendido, item.comissao_consignante
             )
@@ -66,6 +69,7 @@ class ConsignanteRelatorioService:
             total_vendido += item.valor_vendido
             total_loja += loja_centavos
             total_repasse += repasse_centavos
+            total_descontos += desconto_centavos
             percentuais.add(item.comissao_consignante)
 
             local = datetime_local(venda.created_at)
@@ -80,7 +84,11 @@ class ConsignanteRelatorioService:
                     "descricao": peca.descricao,
                     "percentual_loja": item.comissao_loja,
                     "percentual_consignante": item.comissao_consignante,
+                    "valor_original_centavos": valor_original,
                     "valor_centavos": item.valor_vendido,
+                    "desconto_tipo": item.desconto_tipo,
+                    "desconto_percentual": item.desconto_percentual,
+                    "desconto_centavos": desconto_centavos,
                     "loja_centavos": loja_centavos,
                     "repasse_centavos": repasse_centavos,
                     "acumulado_repasse_centavos": acumulado,
@@ -112,6 +120,7 @@ class ConsignanteRelatorioService:
                 ),
                 "pecas_vendidas": len(itens),
                 "total_vendido_centavos": total_vendido,
+                "total_descontos_centavos": total_descontos,
                 "total_loja_centavos": total_loja,
                 "total_repasse_centavos": total_repasse,
             },
@@ -186,13 +195,23 @@ class ConsignanteRelatorioService:
         repasse_total = 0
 
         for peca in pecas:
-            valor = peca.valor_venda
+            valor_original = peca.valor_venda
+            desconto_tipo = peca.desconto_tipo
+            desconto_percentual = peca.desconto_percentual
+            desconto_centavos = peca.desconto_centavos or 0
+            valor = valor_original - desconto_centavos
             percentual_loja = peca.comissao_loja
             percentual_consignante = peca.comissao_consignante
 
             venda = ultimas_vendas.get(peca.id)
             if peca.status == StatusPeca.VENDIDA and venda is not None:
                 item, _ = venda
+                valor_original = (
+                    item.valor_original_centavos or item.valor_vendido
+                )
+                desconto_tipo = item.desconto_tipo
+                desconto_percentual = item.desconto_percentual
+                desconto_centavos = item.desconto_centavos or 0
                 valor = item.valor_vendido
                 percentual_loja = item.comissao_loja
                 percentual_consignante = item.comissao_consignante
@@ -220,7 +239,13 @@ class ConsignanteRelatorioService:
                 "tipo_comissao": tipo,
                 "percentual_loja": percentual_loja,
                 "percentual_consignante": percentual_consignante,
+                "valor_original_centavos": valor_original,
                 "valor_centavos": valor,
+                "valor_com_desconto_centavos": valor,
+                "desconto_tipo": desconto_tipo,
+                "desconto_percentual": desconto_percentual,
+                "desconto_centavos": desconto_centavos,
+                "em_promocao": desconto_centavos > 0,
                 "loja_centavos": loja_centavos,
                 "repasse_centavos": repasse_centavos,
                 "status": peca.status.value,

@@ -10,6 +10,7 @@ def realizar_venda():
     venda = VendaService().realizar_venda(
         peca_ids=payload.get("peca_ids"),
         pagamentos=payload.get("pagamentos"),
+        itens=payload.get("itens"),
     )
     return success(venda.to_dict(), 201)
 
