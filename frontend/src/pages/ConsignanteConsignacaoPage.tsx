@@ -22,6 +22,24 @@ import { dataHoje, primeiroDiaMesAtual, periodoMesAnterior } from '../utils/peri
 import { exportarConsignacaoPdf } from '../utils/consignantePdf'
 import { rotuloDesconto } from '../utils/vendas'
 
+interface ResumoCardProps {
+  titulo: string
+  valor: string
+}
+
+function ResumoCard({ titulo, valor }: ResumoCardProps) {
+  return (
+    <Card className="flex h-full min-w-0 flex-col justify-between gap-2 p-4">
+      <p className="text-[0.62rem] font-medium tracking-[0.1em] whitespace-nowrap text-seed-600 uppercase">
+        {titulo}
+      </p>
+      <p className="font-display text-lg leading-tight whitespace-nowrap text-seed-800 tabular-nums xl:text-xl">
+        {valor}
+      </p>
+    </Card>
+  )
+}
+
 export default function ConsignanteConsignacaoPage() {
   const { consignanteId } = useParams()
   const id = Number(consignanteId)
@@ -277,25 +295,35 @@ export default function ConsignanteConsignacaoPage() {
         </Card>
       ) : resumo ? (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-7">
-            {[
-              ['Peças cadastradas', String(resumo.pecas_cadastradas)],
-              ['Vendidas no período', String(resumo.pecas_vendidas)],
-              ['Disponíveis', String(resumo.pecas_disponiveis)],
-              ['Total vendido', formatarMoeda(resumo.total_vendido_centavos)],
-              ['Descontos', formatarMoeda(resumo.total_descontos_centavos)],
-              ['Loja', formatarMoeda(resumo.total_loja_centavos)],
-              ['A receber', formatarMoeda(resumo.total_repasse_centavos)],
-            ].map(([rotulo, valor]) => (
-              <Card key={rotulo} className="p-4">
-                <p className="text-[0.62rem] font-medium tracking-[0.1em] text-seed-600 uppercase">
-                  {rotulo}
-                </p>
-                <p className="mt-2 font-display text-2xl break-words text-seed-800">
-                  {valor}
-                </p>
-              </Card>
-            ))}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+            <ResumoCard
+              titulo="Peças cadastradas"
+              valor={String(resumo.pecas_cadastradas)}
+            />
+            <ResumoCard
+              titulo="Vendidas no período"
+              valor={String(resumo.pecas_vendidas)}
+            />
+            <ResumoCard
+              titulo="Disponíveis"
+              valor={String(resumo.pecas_disponiveis)}
+            />
+            <ResumoCard
+              titulo="Total vendido"
+              valor={formatarMoeda(resumo.total_vendido_centavos)}
+            />
+            <ResumoCard
+              titulo="Descontos"
+              valor={formatarMoeda(resumo.total_descontos_centavos)}
+            />
+            <ResumoCard
+              titulo="Loja"
+              valor={formatarMoeda(resumo.total_loja_centavos)}
+            />
+            <ResumoCard
+              titulo="A receber"
+              valor={formatarMoeda(resumo.total_repasse_centavos)}
+            />
           </div>
 
           <Card className="p-0">

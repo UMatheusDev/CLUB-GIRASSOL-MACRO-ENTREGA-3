@@ -60,10 +60,10 @@ def test_dashboard_retorna_kpis_do_mes(client):
         }
     ]
 
-    serie = dados["faturamento_12_meses"]
-    assert len(serie) == 12
-    assert serie[-1]["mes"] == dados["periodo"]["mes"]
+    serie = dados["faturamento_dias"]
+    assert serie[0]["dia"] == f"{dados['periodo']['mes']}-01"
     assert serie[-1]["faturamento"] == 5000
+    assert sum(item["faturamento"] for item in serie) == dados["faturamento_mes"]
 
 
 def test_dashboard_sem_movimento(client):
@@ -80,8 +80,8 @@ def test_dashboard_sem_movimento(client):
     assert dados["categoria_mais_vendida"] is None
     assert dados["marca_mais_vendida"] is None
     assert dados["top_consignantes"] == []
-    assert len(dados["faturamento_12_meses"]) == 12
-    assert all(mes["faturamento"] == 0 for mes in dados["faturamento_12_meses"])
+    assert len(dados["faturamento_dias"]) >= 1
+    assert all(dia["faturamento"] == 0 for dia in dados["faturamento_dias"])
 
 
 def test_dashboard_exige_autenticacao(anon_client):

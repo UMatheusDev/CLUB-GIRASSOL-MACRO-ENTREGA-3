@@ -4,15 +4,13 @@ import { useEffect, useMemo, useState } from 'react'
 import Alert from '../components/Alert'
 import Button from '../components/Button'
 import Card from '../components/Card'
-import DataTable, { type Column } from '../components/DataTable'
 import Input from '../components/Input'
 import PageHeader from '../components/PageHeader'
 import Select from '../components/Select'
-import StatusBadge from '../components/StatusBadge'
-import { ClockIcon, SearchIcon, TagIcon } from '../components/icons'
+import { SearchIcon } from '../components/icons'
 import DeletePecaModal from '../components/pecas/DeletePecaModal'
 import PecaFormModal from '../components/pecas/PecaFormModal'
-import PecaThumb from '../components/pecas/PecaThumb'
+import PecasTable from '../components/pecas/PecasTable'
 import PromocaoPecaModal from '../components/pecas/PromocaoPecaModal'
 import { listarConsignantes, type Consignante } from '../services/consignantes'
 import {
@@ -22,11 +20,22 @@ import {
   type TipoComissaoFiltro,
 } from '../services/pecas'
 import { getApiErrorMessage } from '../services/apiError'
-import { formatarData, formatarMoeda } from '../utils/money'
-import { diasEmEstoque, pecaEstaParada } from '../utils/pecas'
-import { rotuloDesconto } from '../utils/vendas'
+import { diasEmEstoque } from '../utils/pecas'
 
 type FiltroStatus = '' | StatusPeca
+
+type OrdenacaoPecas =
+  | 'recentes'
+  | 'antigas'
+  | 'paradas_30'
+  | 'paradas_60'
+  | 'paradas_90'
+
+const DIAS_PARADA: Partial<Record<OrdenacaoPecas, number>> = {
+  paradas_30: 30,
+  paradas_60: 60,
+  paradas_90: 90,
+}
 
 export default function PecasPage() {
   const [pecas, setPecas] = useState<Peca[]>([])
@@ -36,6 +45,7 @@ export default function PecasPage() {
   const [statusFiltro, setStatusFiltro] = useState<FiltroStatus>('')
   const [tipoComissaoFiltro, setTipoComissaoFiltro] =
     useState<TipoComissaoFiltro>('todas')
+  const [ordenacao, setOrdenacao] = useState<OrdenacaoPecas>('recentes')
   const [versao, setVersao] = useState(0)
   const [carregando, setCarregando] = useState(true)
   const [erroCarga, setErroCarga] = useState<string | null>(null)
@@ -52,6 +62,35 @@ export default function PecasPage() {
     })
     return mapa
   }, [consignantes])
+
+  const pecasExibidas = useMemo(() => {
+    const limite = DIAS_PARADA[ordenacao]
+    if (limite) {
+      return pecas
+        .map((peca) => ({ peca, dias: diasEmEstoque(peca) }))
+        .filter(
+          ({ peca, dias }) =>
+            peca.status === 'Disponivel' && dias !== null && dias >= limite,
+        )
+        .sort((a, b) => (b.dias ?? 0) - (a.dias ?? 0))
+        .map(({ peca }) => peca)
+    }
+
+    const tempoCadastro = (peca: Peca): number | null => {
+      if (!peca.created_at) return null
+      const tempo = new Date(peca.created_at).getTime()
+      return Number.isNaN(tempo) ? null : tempo
+    }
+
+    return [...pecas].sort((a, b) => {
+      const tempoA = tempoCadastro(a)
+      const tempoB = tempoCadastro(b)
+      if (tempoA === null && tempoB === null) return 0
+      if (tempoA === null) return 1
+      if (tempoB === null) return -1
+      return ordenacao === 'recentes' ? tempoB - tempoA : tempoA - tempoB
+    })
+  }, [pecas, ordenacao])
 
   useEffect(() => {
     let ativo = true
@@ -146,190 +185,9 @@ export default function PecasPage() {
     recarregar()
   }
 
-  const colunas: Column<Peca>[] = [
-    {
-      key: 'foto',
-      header: 'Foto',
-      render: (peca) => (
-        <PecaThumb
-          fotoPath={peca.foto_path}
-          alt={`Foto da peça ${peca.codigo}`}
-        />
-      ),
-    },
-    {
-      key: 'codigo',
-      header: 'Código',
-      className: 'whitespace-nowrap',
-      headerClassName: 'whitespace-nowrap',
-      render: (peca) => (
-        <span className="font-mono text-xs text-seed-700">{peca.codigo}</span>
-      ),
-    },
-    {
-      key: 'descricao',
-      header: 'Descrição',
-      render: (peca) => (
-        <div>
-          <p className="font-medium text-seed-800">{peca.descricao || '—'}</p>
-          <p className="text-xs text-ink-600">
-            {[peca.categoria, peca.marca].filter(Boolean).join(' · ') || '—'}
-          </p>
-        </div>
-      ),
-    },
-    {
-      key: 'consignante',
-      header: 'Consignante',
-      render: (peca) => nomesConsignantes.get(peca.consignante_id) ?? '—',
-    },
-    {
-      key: 'valor',
-      header: 'Valor',
-      className: 'whitespace-nowrap',
-      headerClassName: 'whitespace-nowrap',
-      render: (peca) => {
-        const emPromocao =
-          peca.em_promocao && peca.status === 'Disponivel'
-        if (!emPromocao) {
-          return (
-            <span className="tabular-nums">
-              {formatarMoeda(peca.valor_venda)}
-            </span>
-          )
-        }
-        return (
-          <div className="whitespace-nowrap">
-            <span className="block text-[0.65rem] text-ink-600 line-through">
-              {formatarMoeda(peca.valor_venda)}
-            </span>
-            <span className="block font-medium tabular-nums text-seed-800">
-              {formatarMoeda(peca.valor_com_desconto_centavos)}
-            </span>
-            <span className="mt-0.5 inline-flex rounded-full border border-petal-300 bg-petal-200 px-2 py-0.5 text-[0.65rem] font-semibold text-seed-800">
-              Promo {rotuloDesconto(peca)}
-            </span>
-          </div>
-        )
-      },
-    },
-    {
-      key: 'comissao',
-      header: 'Comissão',
-      className: 'whitespace-nowrap text-center',
-      headerClassName: 'whitespace-nowrap text-center',
-      render: (peca) => {
-        const fixa =
-          peca.comissao_loja === 65 && peca.comissao_consignante === 35
-        const rotulo = fixa ? 'Fixa' : 'Variável'
-        const percentuais = `${peca.comissao_loja}% / ${peca.comissao_consignante}%`
-        const detalhe =
-          `Comissão ${rotulo} — Loja: ${peca.comissao_loja}% | ` +
-          `Consignante: ${peca.comissao_consignante}%`
-
-        return (
-          <div
-            className="flex flex-col items-center gap-1 whitespace-nowrap"
-            title={detalhe}
-          >
-            <span
-              className={[
-                'inline-flex items-center rounded-full border px-2 py-0.5 text-[0.65rem] font-semibold tracking-wide',
-                fixa
-                  ? 'border-cream-300 bg-cream-100 text-seed-700'
-                  : 'border-petal-300 bg-petal-200 text-seed-800',
-              ].join(' ')}
-            >
-              {rotulo}
-            </span>
-            <span className="font-mono text-xs tabular-nums text-ink-600">
-              {percentuais}
-            </span>
-          </div>
-        )
-      },
-    },
-    {
-      key: 'status',
-      header: 'Status',
-      className: 'whitespace-nowrap',
-      headerClassName: 'whitespace-nowrap',
-      render: (peca) => {
-        const parada = pecaEstaParada(peca)
-        const dias = diasEmEstoque(peca)
-        return (
-          <div className="flex flex-col items-start gap-1 whitespace-nowrap">
-            <StatusBadge status={peca.status} />
-            {parada ? (
-              <span
-                title={`Disponível há ${dias} dias (mais de 60 — RN-13)`}
-                className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[0.6rem] font-medium tracking-wide text-amber-800"
-              >
-                <ClockIcon className="h-3 w-3" />
-                Parada {dias}d
-              </span>
-            ) : null}
-          </div>
-        )
-      },
-    },
-    {
-      key: 'entrada',
-      header: 'Entrada',
-      className: 'whitespace-nowrap',
-      headerClassName: 'whitespace-nowrap',
-      render: (peca) => (
-        <span className="whitespace-nowrap">{formatarData(peca.created_at)}</span>
-      ),
-    },
-    {
-      key: 'acoes',
-      header: 'Ações',
-      className: 'text-right',
-      headerClassName: 'text-right',
-      render: (peca) => (
-        <div className="flex items-center justify-end gap-1 whitespace-nowrap">
-          {peca.status === 'Disponivel' ? (
-            <button
-              type="button"
-              title={
-                peca.em_promocao
-                  ? `Editar promoção de ${peca.codigo}`
-                  : `Aplicar promoção em ${peca.codigo}`
-              }
-              onClick={() => setPromocaoPeca(peca)}
-              className={[
-                'inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-medium transition-colors',
-                peca.em_promocao
-                  ? 'border-petal-300 bg-petal-200 font-semibold text-seed-800 hover:border-petal-400 hover:bg-petal-300'
-                  : 'border-cream-300 bg-cream-100 text-seed-700 hover:border-petal-400 hover:bg-cream-200',
-              ].join(' ')}
-            >
-              <TagIcon className="h-3 w-3" />
-              Promoção
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => abrirEdicao(peca)}
-            className="rounded-full px-2 py-1 text-xs font-medium text-seed-600 transition-colors hover:bg-cream-100 hover:text-seed-800"
-          >
-            Editar
-          </button>
-          <button
-            type="button"
-            onClick={() => setParaExcluir(peca)}
-            className="rounded-full px-2 py-1 text-xs font-medium text-danger-600 transition-colors hover:bg-danger-600/10 hover:text-danger-700"
-          >
-            Excluir
-          </button>
-        </div>
-      ),
-    },
-  ]
-
+  const filtroParada = Boolean(DIAS_PARADA[ordenacao])
   const mensagemVazia =
-    busca || statusFiltro || tipoComissaoFiltro !== 'todas'
+    busca || statusFiltro || tipoComissaoFiltro !== 'todas' || filtroParada
       ? 'Nenhuma peça encontrada com esses filtros.'
       : 'Nenhuma peça cadastrada ainda.'
 
@@ -356,8 +214,8 @@ export default function PecasPage() {
       ) : null}
 
       <Card className="!p-0">
-        <div className="flex flex-col gap-3 border-b border-cream-200 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          <div className="relative w-full max-w-md">
+        <div className="flex flex-col gap-3 border-b border-cream-200 p-4 sm:p-5 xl:flex-row xl:items-center xl:justify-between">
+          <div className="relative w-full min-w-0 xl:max-w-xs">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-600/60" />
             <Input
               hideLabel
@@ -368,7 +226,7 @@ export default function PecasPage() {
               className="pl-10"
             />
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="grid gap-2 sm:grid-cols-3 xl:flex xl:shrink-0 xl:items-center">
             <Select
               hideLabel
               name="status"
@@ -377,7 +235,7 @@ export default function PecasPage() {
               onChange={(event) =>
                 setStatusFiltro(event.target.value as FiltroStatus)
               }
-              className="sm:w-44"
+              className="w-full xl:w-40"
             >
               <option value="">Todos os status</option>
               <option value="Disponivel">Disponíveis</option>
@@ -394,11 +252,29 @@ export default function PecasPage() {
                   event.target.value as TipoComissaoFiltro,
                 )
               }
-              className="sm:w-52"
+              className="w-full xl:w-48"
             >
               <option value="todas">Todas as comissões</option>
               <option value="fixa">Comissão fixa (65/35)</option>
               <option value="variavel">Comissão variável</option>
+            </Select>
+            <Select
+              hideLabel
+              name="ordenacao"
+              label="Ordenar por tempo de cadastro"
+              value={ordenacao}
+              onChange={(event) =>
+                setOrdenacao(event.target.value as OrdenacaoPecas)
+              }
+              className="w-full xl:w-52"
+            >
+              <option value="recentes">Mais recentes primeiro</option>
+              <option value="antigas">
+                Mais tempo de cadastro (mais antigas primeiro)
+              </option>
+              <option value="paradas_30">Paradas há +30 dias</option>
+              <option value="paradas_60">Paradas há +60 dias</option>
+              <option value="paradas_90">Paradas há +90 dias</option>
             </Select>
           </div>
         </div>
@@ -413,15 +289,13 @@ export default function PecasPage() {
               {erroCarga}
             </Alert>
           ) : (
-            <DataTable
-              columns={colunas}
-              rows={pecas}
-              keyExtractor={(peca) => peca.id}
+            <PecasTable
+              pecas={pecasExibidas}
+              nomesConsignantes={nomesConsignantes}
               emptyMessage={mensagemVazia}
-              compact
-              rowClassName={(peca) =>
-                pecaEstaParada(peca) ? 'bg-amber-50/40' : ''
-              }
+              onPromocao={setPromocaoPeca}
+              onEditar={abrirEdicao}
+              onExcluir={setParaExcluir}
             />
           )}
         </div>

@@ -18,8 +18,8 @@ export interface ConsignanteRanking {
   valor_total: number
 }
 
-export interface FaturamentoMes {
-  mes: string
+export interface FaturamentoDia {
+  dia: string
   faturamento: number
 }
 
@@ -36,7 +36,7 @@ export interface DashboardIndicadores {
   categoria_mais_vendida: DestaqueDashboard | null
   marca_mais_vendida: DestaqueDashboard | null
   top_consignantes: ConsignanteRanking[]
-  faturamento_12_meses: FaturamentoMes[]
+  faturamento_dias: FaturamentoDia[]
 }
 
 interface ApiEnvelope<T> {

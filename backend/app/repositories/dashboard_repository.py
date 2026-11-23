@@ -106,23 +106,19 @@ class DashboardRepository:
             ).all()
         )
 
-    def faturamento_por_mes(
+    def faturamento_por_dia(
         self, inicio: datetime, fim: datetime
-    ) -> list[tuple[int, int, int]]:
-        ano = extract("year", Venda.created_at).label("ano")
-        mes = extract("month", Venda.created_at).label("mes")
+    ) -> list[tuple[int, int]]:
+        dia = extract("day", Venda.created_at).label("dia")
 
         linhas = db.session.execute(
             select(
-                ano,
-                mes,
+                dia,
                 func.coalesce(func.sum(Venda.valor_total), 0),
             )
             .where(*self._filtros_vendas(inicio, fim))
-            .group_by(ano, mes)
-            .order_by(ano, mes)
+            .group_by(dia)
+            .order_by(dia)
         ).all()
 
-        return [
-            (int(linha[0]), int(linha[1]), int(linha[2] or 0)) for linha in linhas
-        ]
+        return [(int(linha[0]), int(linha[1] or 0)) for linha in linhas]

@@ -13,28 +13,28 @@ export default function RankingConsignantes({
   const ranking = indicadores.top_consignantes
 
   return (
-    <Card className="p-0">
-      <div className="flex items-center justify-between gap-3 border-b border-cream-200 px-5 py-4">
+    <Card tone="dark" className="p-0">
+      <div className="flex items-center justify-between gap-3 border-b border-petal-300/20 px-5 py-4">
         <div>
-          <h2 className="font-display text-lg text-seed-800">
+          <h2 className="font-display text-lg text-cream-50">
             Top consignantes
           </h2>
-          <p className="text-xs text-ink-600">
+          <p className="text-xs text-cream-100/70">
             Por peças vendidas no mês.
           </p>
         </div>
-        <span className="rounded-full bg-cream-100 px-3 py-1 text-[0.65rem] text-seed-700">
+        <span className="rounded-full border border-petal-300/30 bg-petal-300/15 px-3 py-1 text-[0.65rem] text-petal-200">
           {indicadores.consignantes_ativas} ativa
           {indicadores.consignantes_ativas === 1 ? '' : 's'}
         </span>
       </div>
 
       {ranking.length === 0 ? (
-        <p className="px-5 py-10 text-center text-sm text-ink-600">
+        <p className="px-5 py-10 text-center text-sm text-cream-100/70">
           Nenhuma venda registrada neste mês.
         </p>
       ) : (
-        <ol className="divide-y divide-cream-100">
+        <ol className="divide-y divide-petal-300/15">
           {ranking.map((consignante, indice) => (
             <li
               key={consignante.id}
@@ -44,23 +44,23 @@ export default function RankingConsignantes({
                 className={[
                   'flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-sm',
                   indice === 0
-                    ? 'bg-petal-300/70 text-seed-800'
-                    : 'bg-cream-100 text-seed-600',
+                    ? 'bg-petal-300 text-seed-800'
+                    : 'bg-petal-300/15 text-petal-200 ring-1 ring-petal-300/30 ring-inset',
                 ].join(' ')}
               >
                 {indice + 1}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-seed-800">
+                <p className="truncate text-sm font-medium text-cream-50">
                   {consignante.nome}
                 </p>
-                <p className="text-xs text-ink-600">
+                <p className="text-xs text-cream-100/65">
                   {consignante.quantidade} peça
                   {consignante.quantidade === 1 ? '' : 's'} vendida
                   {consignante.quantidade === 1 ? '' : 's'}
                 </p>
               </div>
-              <span className="text-xs whitespace-nowrap tabular-nums text-seed-700">
+              <span className="text-xs whitespace-nowrap tabular-nums text-petal-200">
                 {formatarMoeda(consignante.valor_total)}
               </span>
             </li>

@@ -11,7 +11,7 @@ def _mes_menos(ano: int, mes: int, meses: int) -> tuple[int, int]:
 
 
 class DashboardService:
-    """Indicadores de desempenho do mês atual e dos últimos 12 meses."""
+    """Indicadores de desempenho do mês atual."""
 
     def __init__(
         self,
@@ -38,14 +38,6 @@ class DashboardService:
 
         inicio = inicio_local - offset
         fim = fim_local - offset
-
-        ano_chart, mes_chart = _mes_menos(
-            inicio_local.year, inicio_local.month, 11
-        )
-        inicio_chart_local = inicio_local.replace(
-            year=ano_chart, month=mes_chart
-        )
-        inicio_chart = inicio_chart_local - offset
 
         total_vendas, faturamento = self.repository.resumo_vendas(inicio, fim)
         categoria = self.repository.categoria_mais_vendida(inicio, fim)
@@ -82,26 +74,26 @@ class DashboardService:
                 }
                 for linha in self.repository.ranking_consignantes(inicio, fim)
             ],
-            "faturamento_12_meses": self._serie_faturamento(
-                inicio_chart, fim, inicio_local
+            "faturamento_dias": self._serie_faturamento_diaria(
+                inicio, fim, agora_local
             ),
         }
 
-    def _serie_faturamento(
+    def _serie_faturamento_diaria(
         self, inicio: datetime, fim: datetime, referencia_local: datetime
     ) -> list[dict]:
-        por_mes = {
-            (ano, mes): valor
-            for ano, mes, valor in self.repository.faturamento_por_mes(inicio, fim)
+        por_dia = {
+            dia: valor
+            for dia, valor in self.repository.faturamento_por_dia(inicio, fim)
         }
 
-        serie = []
-        for indice in range(11, -1, -1):
-            ano, mes = _mes_menos(referencia_local.year, referencia_local.month, indice)
-            serie.append(
-                {
-                    "mes": f"{ano:04d}-{mes:02d}",
-                    "faturamento": por_mes.get((ano, mes), 0),
-                }
-            )
-        return serie
+        return [
+            {
+                "dia": (
+                    f"{referencia_local.year:04d}-"
+                    f"{referencia_local.month:02d}-{dia:02d}"
+                ),
+                "faturamento": por_dia.get(dia, 0),
+            }
+            for dia in range(1, referencia_local.day + 1)
+        ]

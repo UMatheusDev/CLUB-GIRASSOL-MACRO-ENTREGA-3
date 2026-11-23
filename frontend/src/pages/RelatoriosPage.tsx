@@ -38,6 +38,41 @@ function hojeIso(): string {
   return dataIsoLocal(new Date())
 }
 
+interface ResumoCardProps {
+  titulo: string
+  valor: string
+  subtitulo: string
+  monetario?: boolean
+}
+
+function ResumoCard({
+  titulo,
+  valor,
+  subtitulo,
+  monetario = false,
+}: ResumoCardProps) {
+  return (
+    <Card className="flex h-full min-w-0 flex-col p-4 sm:p-5">
+      <p className="text-[0.65rem] font-medium tracking-[0.1em] whitespace-nowrap text-seed-600 uppercase 2xl:text-[0.7rem]">
+        {titulo}
+      </p>
+      <p
+        className={[
+          'mt-2 font-display text-xl leading-tight text-seed-800 tabular-nums xl:text-2xl',
+          monetario ? 'whitespace-nowrap' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
+        {valor}
+      </p>
+      <p className="mt-auto pt-3 text-xs leading-snug text-ink-600">
+        {subtitulo}
+      </p>
+    </Card>
+  )
+}
+
 export default function RelatoriosPage() {
   const [inicio, setInicio] = useState(primeiroDiaDoMes)
   const [fim, setFim] = useState(hojeIso)
@@ -251,61 +286,42 @@ export default function RelatoriosPage() {
               Período consultado · {dados.periodo.data_inicio} a{' '}
               {dados.periodo.data_fim}
             </p>
-            <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
-              <Card className="p-5">
-                <p className="text-xs font-medium tracking-[0.12em] text-seed-600 uppercase">
-                  Total de vendas
-                </p>
-                <p className="mt-3 font-display text-3xl text-seed-800">
-                  {dados.resumo.total_vendas}
-                </p>
-                <p className="mt-1 text-xs text-ink-600">Transações concluídas</p>
-              </Card>
-              <Card className="p-5">
-                <p className="text-xs font-medium tracking-[0.12em] text-seed-600 uppercase">
-                  Total bruto
-                </p>
-                <p className="mt-3 font-display text-3xl break-words text-seed-800">
-                  {formatarMoeda(dados.resumo.total_bruto)}
-                </p>
-                <p className="mt-1 text-xs text-ink-600">Faturamento do período</p>
-              </Card>
-              <Card className="p-5">
-                <p className="text-xs font-medium tracking-[0.12em] text-seed-600 uppercase">
-                  Descontos (promoções)
-                </p>
-                <p className="mt-3 font-display text-3xl break-words text-seed-800">
-                  {formatarMoeda(dados.resumo.total_descontos)}
-                </p>
-                <p className="mt-1 text-xs text-ink-600">Concedidos no período</p>
-              </Card>
-              <Card className="p-5">
-                <p className="text-xs font-medium tracking-[0.12em] text-seed-600 uppercase">
-                  Comissão da loja
-                </p>
-                <p className="mt-3 font-display text-3xl break-words text-seed-800">
-                  {formatarMoeda(dados.resumo.comissao_loja)}
-                </p>
-                <p className="mt-1 text-xs text-ink-600">Parte da loja</p>
-              </Card>
-              <Card className="p-5">
-                <p className="text-xs font-medium tracking-[0.12em] text-seed-600 uppercase">
-                  Repasse consignantes
-                </p>
-                <p className="mt-3 font-display text-3xl break-words text-seed-800">
-                  {formatarMoeda(dados.resumo.valor_consignantes)}
-                </p>
-                <p className="mt-1 text-xs text-ink-600">A pagar às consignantes</p>
-              </Card>
-              <Card className="p-5">
-                <p className="text-xs font-medium tracking-[0.12em] text-seed-600 uppercase">
-                  Ticket médio
-                </p>
-                <p className="mt-3 font-display text-3xl break-words text-seed-800">
-                  {formatarMoeda(dados.resumo.ticket_medio)}
-                </p>
-                <p className="mt-1 text-xs text-ink-600">Por venda</p>
-              </Card>
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 min-[1900px]:grid-cols-6">
+              <ResumoCard
+                titulo="Total de vendas"
+                valor={String(dados.resumo.total_vendas)}
+                subtitulo="Transações concluídas"
+              />
+              <ResumoCard
+                titulo="Total bruto"
+                valor={formatarMoeda(dados.resumo.total_bruto)}
+                subtitulo="Faturamento do período"
+                monetario
+              />
+              <ResumoCard
+                titulo="Descontos (promoções)"
+                valor={formatarMoeda(dados.resumo.total_descontos)}
+                subtitulo="Concedidos no período"
+                monetario
+              />
+              <ResumoCard
+                titulo="Comissão da loja"
+                valor={formatarMoeda(dados.resumo.comissao_loja)}
+                subtitulo="Parte da loja"
+                monetario
+              />
+              <ResumoCard
+                titulo="Repasse consignantes"
+                valor={formatarMoeda(dados.resumo.valor_consignantes)}
+                subtitulo="A pagar às consignantes"
+                monetario
+              />
+              <ResumoCard
+                titulo="Ticket médio"
+                valor={formatarMoeda(dados.resumo.ticket_medio)}
+                subtitulo="Por venda"
+                monetario
+              />
             </div>
           </div>
 

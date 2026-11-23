@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import Alert from '../components/Alert'
 import Button from '../components/Button'
@@ -119,7 +120,10 @@ export default function DashboardPage() {
 
       {indicadores ? (
         <div className="flex flex-wrap gap-2.5">
-          <span className="inline-flex items-center gap-2 rounded-full bg-seed-800 px-4 py-2 text-sm text-cream-100 shadow-sm">
+          <Link
+            to="/consignantes"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-seed-800 px-4 py-2 text-sm text-cream-100 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-seed-700 hover:shadow-md focus-visible:ring-2 focus-visible:ring-petal-400 focus-visible:ring-offset-2 focus-visible:outline-none"
+          >
             <UsersIcon className="h-4 w-4 text-petal-400" />
             <strong className="font-semibold text-cream-50">
               {indicadores.total_consignantes}
@@ -127,9 +131,12 @@ export default function DashboardPage() {
             <span className="text-cream-100/75">
               {indicadores.total_consignantes === 1 ? 'cliente' : 'clientes'}
             </span>
-          </span>
+          </Link>
 
-          <span className="inline-flex items-center gap-2 rounded-full bg-seed-800 px-4 py-2 text-sm text-cream-100 shadow-sm">
+          <Link
+            to="/pecas"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-seed-800 px-4 py-2 text-sm text-cream-100 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-seed-700 hover:shadow-md focus-visible:ring-2 focus-visible:ring-petal-400 focus-visible:ring-offset-2 focus-visible:outline-none"
+          >
             <TagIcon className="h-4 w-4 text-petal-400" />
             <strong className="font-semibold text-cream-50">
               {indicadores.total_pecas}
@@ -139,10 +146,13 @@ export default function DashboardPage() {
                 ? 'peça no acervo'
                 : 'peças no acervo'}
             </span>
-          </span>
+          </Link>
 
-          <span className="inline-flex items-center gap-2 rounded-full bg-seed-800 px-4 py-2 text-sm text-cream-100 shadow-sm">
-            <ReceiptIcon className="h-4 w-4 text-emerald-400" />
+          <Link
+            to="/vendas"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-seed-800 px-4 py-2 text-sm text-cream-100 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-seed-700 hover:shadow-md focus-visible:ring-2 focus-visible:ring-petal-400 focus-visible:ring-offset-2 focus-visible:outline-none"
+          >
+            <ReceiptIcon className="h-4 w-4 text-petal-400" />
             <strong className="font-semibold text-cream-50">
               {indicadores.total_vendas_mes}
             </strong>
@@ -151,7 +161,7 @@ export default function DashboardPage() {
                 ? 'venda no mês'
                 : 'vendas no mês'}
             </span>
-          </span>
+          </Link>
         </div>
       ) : null}
 
@@ -196,7 +206,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-            <FaturamentoChart dados={indicadores.faturamento_12_meses} />
+            <FaturamentoChart dados={indicadores.faturamento_dias} />
             <RankingConsignantes indicadores={indicadores} />
           </div>
 
