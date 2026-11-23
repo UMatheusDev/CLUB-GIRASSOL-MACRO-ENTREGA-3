@@ -305,7 +305,7 @@ export default function BackupsPage() {
       <PageHeader
         eyebrow="Segurança de dados"
         title="Backups"
-        description="Cópias seguras do banco SQLite, com retenção de 3 arquivos e restauração protegida."
+        description="Cópias seguras do banco SQLite, com retenção de 3 backups manuais e 3 automáticos e restauração protegida."
         actions={
           <Button onClick={gerarBackup} disabled={gerando}>
             {gerando ? 'Gerando...' : 'Gerar backup agora'}

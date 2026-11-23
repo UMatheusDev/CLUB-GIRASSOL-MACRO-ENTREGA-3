@@ -52,6 +52,7 @@ backend/instance/
 # ===== Banco e backups de producao (nunca versionar) =====
 backups/*
 !backups/.gitkeep
+backups_arquivo/
 *.bak
 *.zip
 

@@ -159,7 +159,7 @@ def test_restaura_banco_valido_criando_backup_de_seguranca(
     dados = response.get_json()["data"]
     seguranca = dados["backup_seguranca"]
     assert seguranca["tipo"] == "seguranca"
-    assert seguranca["nome"].startswith("seguranca_pre_restore_")
+    assert seguranca["nome"].startswith("club_girassol_pre_restore_")
     assert (
         Path(backup_app.config["BACKUP_PATH"]) / seguranca["nome"]
     ).is_file()
@@ -269,3 +269,53 @@ def test_backup_de_seguranca_nao_entra_na_retencao(client, tmp_path):
 def test_backups_exigem_autenticacao(anon_client):
     assert anon_client.get("/api/backups").status_code == 401
     assert anon_client.post("/api/backups").status_code == 401
+
+
+def test_listagem_ignora_arquivos_nao_gerenciados(client, backup_app):
+    pasta = Path(backup_app.config["BACKUP_PATH"])
+    pasta.mkdir(parents=True, exist_ok=True)
+    pre_promocao = pasta / "club_girassol_pre_promocoes_20260101_000000.db"
+    avulso = pasta / "avulso.db"
+    pre_promocao.write_bytes(b"arquivo nao gerenciado")
+    avulso.write_bytes(b"arquivo avulso")
+
+    manual = client.post("/api/backups").get_json()["data"]
+
+    nomes = _nomes_backups(client)
+    assert nomes == [manual["nome"]]
+    assert pre_promocao.exists()
+    assert avulso.exists()
+
+
+def test_reconhece_backup_seguranca_legado(client, backup_app):
+    pasta = Path(backup_app.config["BACKUP_PATH"])
+    pasta.mkdir(parents=True, exist_ok=True)
+    legado = pasta / "seguranca_pre_restore_20260101_000000.db"
+    legado.write_bytes(b"backup de seguranca legado")
+
+    itens = client.get("/api/backups").get_json()["data"]
+    item = next(item for item in itens if item["nome"] == legado.name)
+    assert item["tipo"] == "seguranca"
+
+    for _ in range(4):
+        client.post("/api/backups")
+
+    assert legado.exists()
+    assert any(
+        item["nome"] == legado.name
+        for item in client.get("/api/backups").get_json()["data"]
+    )
+
+
+def test_retencao_manual_e_automatica_separadas(backup_app):
+    servico = BackupService()
+
+    for _ in range(3):
+        servico.criar_backup()
+    for _ in range(3):
+        servico.criar_backup(automatico=True)
+    servico.criar_backup()
+
+    itens = servico.listar()
+    assert sum(1 for item in itens if item["tipo"] == "manual") == 3
+    assert sum(1 for item in itens if item["tipo"] == "automatico") == 3

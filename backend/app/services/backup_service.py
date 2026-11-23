@@ -14,7 +14,8 @@ from app.utils.errors import BackupError, ValidationError
 
 PREFIXO_MANUAL = "club_girassol_manual_"
 PREFIXO_AUTO = "club_girassol_auto_"
-PREFIXO_SEGURANCA = "seguranca_pre_restore_"
+PREFIXO_SEGURANCA = "club_girassol_pre_restore_"
+PREFIXO_SEGURANCA_LEGADO = "seguranca_pre_restore_"
 
 TABELAS_ESPERADAS = {
     "users",
@@ -50,12 +51,16 @@ class BackupService:
         return datetime.now().strftime("%Y%m%d_%H%M%S_%f")
 
     @staticmethod
-    def _tipo(nome: str) -> str:
-        if nome.startswith(PREFIXO_SEGURANCA):
+    def _tipo(nome: str) -> str | None:
+        if nome.startswith(PREFIXO_SEGURANCA) or nome.startswith(
+            PREFIXO_SEGURANCA_LEGADO
+        ):
             return "seguranca"
         if nome.startswith(PREFIXO_AUTO):
             return "automatico"
-        return "manual"
+        if nome.startswith(PREFIXO_MANUAL):
+            return "manual"
+        return None
 
     def _info(self, arquivo: Path) -> dict:
         dados = arquivo.stat()
@@ -117,24 +122,26 @@ class BackupService:
 
     def _aplicar_retencao(self) -> None:
         limite = int(current_app.config.get("BACKUP_RETENCAO", 3))
-        regulares = sorted(
-            (
-                arquivo
-                for arquivo in self.diretorio.glob("*.db")
-                if arquivo.name.startswith(PREFIXO_MANUAL)
-                or arquivo.name.startswith(PREFIXO_AUTO)
-            ),
-            key=lambda arquivo: arquivo.stat().st_mtime,
-            reverse=True,
-        )
 
-        for antigo in regulares[limite:]:
-            try:
-                antigo.unlink()
-            except OSError:
-                current_app.logger.warning(
-                    "Não foi possível remover backup antigo: %s", antigo
-                )
+        def recentes(tipo: str) -> list[Path]:
+            return sorted(
+                (
+                    arquivo
+                    for arquivo in self.diretorio.glob("*.db")
+                    if self._tipo(arquivo.name) == tipo
+                ),
+                key=lambda arquivo: arquivo.stat().st_mtime,
+                reverse=True,
+            )
+
+        for tipo in ("manual", "automatico"):
+            for antigo in recentes(tipo)[limite:]:
+                try:
+                    antigo.unlink()
+                except OSError:
+                    current_app.logger.warning(
+                        "Não foi possível remover backup antigo: %s", antigo
+                    )
 
     def listar(self) -> list[dict]:
         if not self.diretorio.is_dir():
@@ -143,7 +150,7 @@ class BackupService:
         itens = [
             self._info(arquivo)
             for arquivo in self.diretorio.glob("*.db")
-            if arquivo.is_file()
+            if arquivo.is_file() and self._tipo(arquivo.name) is not None
         ]
         return sorted(itens, key=lambda item: item["criado_em"], reverse=True)
 
