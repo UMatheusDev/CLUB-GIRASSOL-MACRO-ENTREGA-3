@@ -5,6 +5,7 @@ import { FORMAS_PAGAMENTO, ROTULOS_FORMA } from '../../utils/vendas'
 import Button from '../Button'
 import Card from '../Card'
 import CurrencyInput from '../CurrencyInput'
+import Input from '../Input'
 import Select from '../Select'
 import { CloseIcon } from '../icons'
 
@@ -12,8 +13,11 @@ interface PagamentosVendaProps {
   pagamentos: PagamentoForm[]
   total: number
   soma: number
+  dataVenda: string
+  dataMaxima: string
   enviando: boolean
   podeFinalizar: boolean
+  onDataVendaChange: (data: string) => void
   onAdicionar: () => void
   onRemover: (uid: string) => void
   onAlterar: (
@@ -27,8 +31,11 @@ export default function PagamentosVenda({
   pagamentos,
   total,
   soma,
+  dataVenda,
+  dataMaxima,
   enviando,
   podeFinalizar,
+  onDataVendaChange,
   onAdicionar,
   onRemover,
   onAlterar,
@@ -54,6 +61,19 @@ export default function PagamentosVenda({
         <h2 className="font-display text-lg text-seed-800">Pagamentos</h2>
         <p className="text-xs text-ink-600">
           Aceita divisão entre formas. A soma deve ser igual ao total (RN-07).
+        </p>
+      </div>
+
+      <div className="border-b border-cream-200 px-5 py-4">
+        <Input
+          label="Data da venda"
+          type="date"
+          value={dataVenda}
+          max={dataMaxima}
+          onChange={(event) => onDataVendaChange(event.target.value)}
+        />
+        <p className="mt-1 text-[0.65rem] leading-relaxed text-ink-600">
+          Use uma data anterior para lançar vendas retroativas.
         </p>
       </div>
 

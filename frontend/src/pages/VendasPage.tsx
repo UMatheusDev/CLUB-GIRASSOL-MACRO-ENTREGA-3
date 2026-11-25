@@ -35,6 +35,13 @@ function novoPagamento(): PagamentoForm {
   return { uid: generateId(), forma: 'Pix', valor: '' }
 }
 
+function dataLocalHoje(): string {
+  const agora = new Date()
+  return new Date(agora.getTime() - agora.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10)
+}
+
 export default function VendasPage() {
   const [aba, setAba] = useState<Aba>('pdv')
 
@@ -49,6 +56,7 @@ export default function VendasPage() {
   const [pagamentos, setPagamentos] = useState<PagamentoForm[]>([
     novoPagamento(),
   ])
+  const [dataVenda, setDataVenda] = useState(dataLocalHoje)
 
   const [enviando, setEnviando] = useState(false)
   const [erroVenda, setErroVenda] = useState<string | null>(null)
@@ -260,6 +268,7 @@ export default function VendasPage() {
           forma_pagamento: pagamento.forma,
           valor: reaisParaCentavos(pagamento.valor),
         })),
+        data_venda: dataVenda || undefined,
       })
 
       setSucesso(
@@ -267,6 +276,7 @@ export default function VendasPage() {
       )
       setCarrinho([])
       setPagamentos([novoPagamento()])
+      setDataVenda(dataLocalHoje())
       setBusca('')
       setResultados([])
       setVersaoVendas((atual) => atual + 1)
@@ -381,8 +391,11 @@ export default function VendasPage() {
               pagamentos={pagamentos}
               total={totais.total}
               soma={somaPagamentos}
+              dataVenda={dataVenda}
+              dataMaxima={dataLocalHoje()}
               enviando={enviando}
               podeFinalizar={podeFinalizar}
+              onDataVendaChange={setDataVenda}
               onAdicionar={adicionarPagamento}
               onRemover={removerPagamento}
               onAlterar={alterarPagamento}

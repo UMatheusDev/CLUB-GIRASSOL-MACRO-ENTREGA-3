@@ -68,6 +68,7 @@ export interface NovaVendaPayload {
   peca_ids?: number[]
   itens?: NovoItemVendaPayload[]
   pagamentos: NovoPagamentoPayload[]
+  data_venda?: string
 }
 
 interface ApiEnvelope<T> {

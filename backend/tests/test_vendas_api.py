@@ -568,3 +568,77 @@ def test_leitura_historica_de_credito_do_club(client):
 
     relatorio = client.get("/api/relatorios").get_json()["data"]
     assert relatorio["por_forma_pagamento"]["Credito Club"] == 5000
+
+
+def test_venda_aceita_data_retroativa(client):
+    consignante_id = _criar_consignante(client)
+    peca = _criar_peca(client, consignante_id, 5000)
+
+    response = client.post(
+        "/api/vendas",
+        json={
+            "peca_ids": [peca["id"]],
+            "pagamentos": [{"forma_pagamento": "Pix", "valor": 5000}],
+            "data_venda": "2020-01-15",
+        },
+    )
+
+    assert response.status_code == 201, response.get_json()
+    venda = response.get_json()["data"]
+    assert venda["created_at"].startswith("2020-01-15T")
+
+    venda_orm = db.session.query(Venda).one()
+    assert venda_orm.created_at.date().isoformat() == "2020-01-15"
+
+
+def test_venda_aceita_data_venda_iso(client):
+    consignante_id = _criar_consignante(client)
+    peca = _criar_peca(client, consignante_id, 5000)
+
+    response = client.post(
+        "/api/vendas",
+        json={
+            "peca_ids": [peca["id"]],
+            "pagamentos": [{"forma_pagamento": "Pix", "valor": 5000}],
+            "data_venda": "2020-01-15T10:30:00",
+        },
+    )
+
+    assert response.status_code == 201, response.get_json()
+    assert response.get_json()["data"]["created_at"].startswith("2020-01-15T")
+
+
+def test_rejeita_data_venda_invalida(client):
+    consignante_id = _criar_consignante(client)
+    peca = _criar_peca(client, consignante_id, 5000)
+
+    response = client.post(
+        "/api/vendas",
+        json={
+            "peca_ids": [peca["id"]],
+            "pagamentos": [{"forma_pagamento": "Pix", "valor": 5000}],
+            "data_venda": "15/01/2020",
+        },
+    )
+
+    assert response.status_code == 400
+    assert "Data da venda inválida" in response.get_json()["message"]
+    assert db.session.query(Venda).count() == 0
+
+
+def test_rejeita_data_venda_futura(client):
+    consignante_id = _criar_consignante(client)
+    peca = _criar_peca(client, consignante_id, 5000)
+
+    response = client.post(
+        "/api/vendas",
+        json={
+            "peca_ids": [peca["id"]],
+            "pagamentos": [{"forma_pagamento": "Pix", "valor": 5000}],
+            "data_venda": "2999-01-01",
+        },
+    )
+
+    assert response.status_code == 400
+    assert "futura" in response.get_json()["message"]
+    assert db.session.query(Venda).count() == 0

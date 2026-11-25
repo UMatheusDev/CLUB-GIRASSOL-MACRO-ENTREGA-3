@@ -10,6 +10,7 @@ interface PecasTableProps {
   pecas: Peca[]
   nomesConsignantes: Map<number, string>
   emptyMessage: string
+  onPreview: (peca: Peca) => void
   onPromocao: (peca: Peca) => void
   onEditar: (peca: Peca) => void
   onExcluir: (peca: Peca) => void
@@ -18,6 +19,7 @@ interface PecasTableProps {
 interface PecaCardProps {
   peca: Peca
   nomeConsignante: string
+  onPreview: (peca: Peca) => void
   onPromocao: (peca: Peca) => void
   onEditar: (peca: Peca) => void
   onExcluir: (peca: Peca) => void
@@ -54,6 +56,7 @@ function ComissaoResumo({ peca }: { peca: Peca }) {
 function PecaCard({
   peca,
   nomeConsignante,
+  onPreview,
   onPromocao,
   onEditar,
   onExcluir,
@@ -75,12 +78,18 @@ function PecaCard({
         .join(' ')}
     >
       <div className="flex items-start gap-3">
-        <span className="shrink-0">
+        <button
+          type="button"
+          onClick={() => onPreview(peca)}
+          title={`Visualizar peça ${peca.codigo}`}
+          aria-label={`Visualizar peça ${peca.codigo}`}
+          className="group shrink-0 cursor-pointer rounded-lg transition-transform duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-petal-500"
+        >
           <PecaThumb
             fotoPath={peca.foto_path}
             alt={`Foto da peça ${peca.codigo}`}
           />
-        </span>
+        </button>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono text-xs font-semibold tracking-wide text-seed-700">
@@ -193,6 +202,7 @@ export default function PecasTable({
   pecas,
   nomesConsignantes,
   emptyMessage,
+  onPreview,
   onPromocao,
   onEditar,
   onExcluir,
@@ -278,12 +288,18 @@ export default function PecasTable({
                 >
                   <td className="px-2 py-3 align-middle xl:px-3">
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onPreview(peca)}
+                        title={`Visualizar peça ${peca.codigo}`}
+                        aria-label={`Visualizar peça ${peca.codigo}`}
+                        className="group shrink-0 cursor-pointer rounded-lg transition-transform duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-petal-500"
+                      >
                         <PecaThumb
                           fotoPath={peca.foto_path}
                           alt={`Foto da peça ${peca.codigo}`}
                         />
-                      </span>
+                      </button>
                       <div className="min-w-0">
                         <p className="font-mono text-[0.65rem] font-medium tracking-wide text-seed-600">
                           {peca.codigo}
@@ -416,6 +432,7 @@ export default function PecasTable({
             key={peca.id}
             peca={peca}
             nomeConsignante={nomesConsignantes.get(peca.consignante_id) ?? '—'}
+            onPreview={onPreview}
             onPromocao={onPromocao}
             onEditar={onEditar}
             onExcluir={onExcluir}

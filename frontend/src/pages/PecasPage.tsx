@@ -10,6 +10,7 @@ import Select from '../components/Select'
 import { SearchIcon } from '../components/icons'
 import DeletePecaModal from '../components/pecas/DeletePecaModal'
 import PecaFormModal from '../components/pecas/PecaFormModal'
+import PecaPreviewModal from '../components/pecas/PecaPreviewModal'
 import PecasTable from '../components/pecas/PecasTable'
 import PromocaoPecaModal from '../components/pecas/PromocaoPecaModal'
 import { listarConsignantes, type Consignante } from '../services/consignantes'
@@ -53,6 +54,7 @@ export default function PecasPage() {
   const [emEdicao, setEmEdicao] = useState<Peca | null>(null)
   const [paraExcluir, setParaExcluir] = useState<Peca | null>(null)
   const [promocaoPeca, setPromocaoPeca] = useState<Peca | null>(null)
+  const [previewPeca, setPreviewPeca] = useState<Peca | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
 
   const nomesConsignantes = useMemo(() => {
@@ -293,6 +295,7 @@ export default function PecasPage() {
               pecas={pecasExibidas}
               nomesConsignantes={nomesConsignantes}
               emptyMessage={mensagemVazia}
+              onPreview={setPreviewPeca}
               onPromocao={setPromocaoPeca}
               onEditar={abrirEdicao}
               onExcluir={setParaExcluir}
@@ -300,6 +303,21 @@ export default function PecasPage() {
           )}
         </div>
       </Card>
+
+      {previewPeca ? (
+        <PecaPreviewModal
+          key={previewPeca.id}
+          peca={previewPeca}
+          nomeConsignante={
+            nomesConsignantes.get(previewPeca.consignante_id) ?? '—'
+          }
+          onClose={() => setPreviewPeca(null)}
+          onEditar={(peca) => {
+            setPreviewPeca(null)
+            abrirEdicao(peca)
+          }}
+        />
+      ) : null}
 
       {formAberto ? (
         <PecaFormModal

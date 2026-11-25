@@ -11,6 +11,7 @@ def realizar_venda():
         peca_ids=payload.get("peca_ids"),
         pagamentos=payload.get("pagamentos"),
         itens=payload.get("itens"),
+        data_venda=payload.get("data_venda"),
     )
     return success(venda.to_dict(), 201)
 

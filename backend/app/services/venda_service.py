@@ -1,3 +1,6 @@
+from datetime import date, datetime, time, timedelta, timezone
+
+from flask import current_app
 from sqlalchemy.exc import IntegrityError
 
 from app.models.enums import FormaPagamento, StatusPeca, StatusVenda
@@ -68,7 +71,9 @@ class VendaService:
         peca_ids: object = None,
         pagamentos: object = None,
         itens: object = None,
+        data_venda: object = None,
     ) -> Venda:
+        data_venda_normalizada = self._normalizar_data_venda(data_venda)
         itens_normalizados = self._normalizar_itens(itens, peca_ids)
         pagamentos_validos = self._normalizar_pagamentos(pagamentos)
 
@@ -186,6 +191,8 @@ class VendaService:
             itens=itens_venda,
             pagamentos=pagamentos_validos,
         )
+        if data_venda_normalizada is not None:
+            venda.created_at = data_venda_normalizada
 
         for entrada in itens_normalizados:
             por_id[entrada["peca_id"]].status = StatusPeca.VENDIDA
@@ -196,6 +203,49 @@ class VendaService:
             raise BusinessRuleError(
                 "Não foi possível concluir a venda: conflito de dados."
             ) from exc
+
+    @staticmethod
+    def _normalizar_data_venda(data_venda: object) -> datetime | None:
+        if data_venda is None:
+            return None
+        if not isinstance(data_venda, str):
+            raise ValidationError(
+                "Data da venda inválida. Use o formato AAAA-MM-DD."
+            )
+
+        texto = data_venda.strip()
+        if not texto:
+            return None
+
+        offset = timedelta(
+            minutes=current_app.config.get("TIMEZONE_OFFSET_MINUTES", -180)
+        )
+
+        try:
+            if len(texto) == 10:
+                data = date.fromisoformat(texto)
+            else:
+                momento = datetime.fromisoformat(texto.replace("Z", "+00:00"))
+                if momento.tzinfo is None:
+                    data = momento.date()
+                else:
+                    momento_utc = momento.astimezone(timezone.utc).replace(
+                        tzinfo=None
+                    )
+                    data = (momento_utc + offset).date()
+        except ValueError as exc:
+            raise ValidationError(
+                "Data da venda inválida. Use AAAA-MM-DD ou uma data/hora ISO."
+            ) from exc
+
+        hoje_local = (
+            datetime.now(timezone.utc).replace(tzinfo=None) + offset
+        ).date()
+        if data > hoje_local:
+            raise ValidationError("A data da venda não pode ser futura.")
+
+        # Meio-dia local convertido para UTC evita deslocamento de dia.
+        return datetime.combine(data, time(12, 0)) - offset
 
     @staticmethod
     def _normalizar_itens(itens: object, peca_ids: object) -> list[dict]:
