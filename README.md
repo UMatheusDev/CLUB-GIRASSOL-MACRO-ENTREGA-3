@@ -2,8 +2,8 @@
 
 Sistema de gestão para brechó com consignação de roupas e acessórios.
 
-> **Estado atual:** fundação técnica (frontend + backend + banco preparado). Nenhum módulo
-> comercial, autenticação ou modelo de dados definitivo foi implementado nesta etapa.
+> **Estado atual:** sistema funcional com autenticação, consignantes, peças, PDV,
+> relatórios/PDF, backups e ambiente de demonstração com dados fictícios.
 
 ## Stack
 
@@ -132,6 +132,43 @@ npm run dev
 
 - O sistema antigo (Flask/SQLite/fotos/backups de produção) **não é acessado nem
   modificado** por este projeto.
-- Nenhum dado é migrado nesta etapa.
-- Nenhuma tabela definitiva é criada antes da aprovação da modelagem.
+- Nenhum dado real é migrado ou usado nos testes de demonstração.
 - Sem segredos no código: credenciais apenas via `.env`.
+
+## Ambiente de Demonstração / Dados Fictícios
+
+Para testar o sistema sem acessar dados reais, gere um banco SQLite local separado e
+populado apenas com dados fictícios.
+
+### Windows
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe scripts\seed_dados_ficticios.py --db-path ..\club_girassol_demo.db
+```
+
+### Linux / Termux
+
+```bash
+cd backend
+python scripts/seed_dados_ficticios.py --db-path ../club_girassol_demo.db
+```
+
+O script:
+
+- exige explicitamente `--db-path`;
+- recusa qualquer caminho dentro de `backend/instance/` e o banco de produção;
+- cria o schema atual no arquivo de demonstração, se necessário;
+- limpa apenas as tabelas de dados desse arquivo;
+- insere **6 consignantes**, **24 peças**, **5 vendas**, itens e pagamentos fictícios;
+- cria o login de demonstração **professor / professor123**.
+
+Para iniciar o sistema apontando para esse banco, configure no `backend/.env`:
+
+```env
+DATABASE_URL=sqlite:///../club_girassol_demo.db
+```
+
+Depois execute o backend normalmente (`python run.py` ou `.\dev.ps1`). O arquivo
+`club_girassol_demo.db` é ignorado pelo Git e pode ser apagado a qualquer momento
+para reiniciar a demonstração. Nenhuma foto real de cliente é utilizada pelo seed.
