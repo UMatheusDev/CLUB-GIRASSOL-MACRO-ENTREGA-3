@@ -1,3 +1,6 @@
+import type { jsPDF as JsPDF } from 'jspdf'
+
+import girassolMarcaDagua from '../assets/girassol-marca-dagua.jpg'
 import type { RelatorioConsignacao, RelatorioPecas } from '../services/consignanteRelatorios'
 import { formatarMoeda } from './money'
 import { rotuloDesconto } from './vendas'
@@ -46,6 +49,53 @@ function estiloCabecalhoTabela() {
   }
 }
 
+function moedaSemQuebra(centavos: number): string {
+  return formatarMoeda(centavos).replace(' ', '\u00a0')
+}
+
+async function carregarMarcaDaguaDataUrl(): Promise<string | null> {
+  try {
+    const resposta = await fetch(girassolMarcaDagua)
+    if (!resposta.ok) return null
+
+    const bitmap = await createImageBitmap(await resposta.blob())
+    const canvas = document.createElement('canvas')
+    canvas.width = bitmap.width
+    canvas.height = bitmap.height
+
+    const contexto = canvas.getContext('2d')
+    if (!contexto) return null
+
+    contexto.globalAlpha = 0.06
+    contexto.drawImage(bitmap, 0, 0)
+    return canvas.toDataURL('image/png')
+  } catch {
+    return null
+  }
+}
+
+function desenharMarcaDagua(doc: JsPDF, imagem: string | null): void {
+  if (!imagem) return
+
+  const largura = doc.internal.pageSize.getWidth()
+  const altura = doc.internal.pageSize.getHeight()
+  const dimensoes = doc.getImageProperties(imagem)
+  const escala = Math.max(largura / dimensoes.width, altura / dimensoes.height)
+  const larguraImagem = dimensoes.width * escala
+  const alturaImagem = dimensoes.height * escala
+
+  doc.addImage(
+    imagem,
+    'PNG',
+    (largura - larguraImagem) / 2,
+    (altura - alturaImagem) / 2,
+    larguraImagem,
+    alturaImagem,
+    undefined,
+    'FAST',
+  )
+}
+
 const ESTILOS_TABELA = {
   font: 'helvetica' as const,
   fontSize: 8,
@@ -62,7 +112,10 @@ export async function exportarConsignacaoPdf(
   const { default: autoTable } = await import('jspdf-autotable')
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const logo = await carregarLogoDataUrl()
+  const marcaDagua = await carregarMarcaDaguaDataUrl()
   const { consignante, periodo, resumo } = dados
+
+  desenharMarcaDagua(doc, marcaDagua)
 
   desenharCabecalho(doc, {
     logo,
@@ -96,13 +149,16 @@ export async function exportarConsignacaoPdf(
       ['Peças cadastradas', String(resumo.pecas_cadastradas)],
       ['Peças vendidas no período', String(resumo.pecas_vendidas)],
       ['Peças disponíveis', String(resumo.pecas_disponiveis)],
-      ['Total vendido', formatarMoeda(resumo.total_vendido_centavos)],
+      ['Total vendido', moedaSemQuebra(resumo.total_vendido_centavos)],
       [
         'Descontos concedidos',
-        formatarMoeda(resumo.total_descontos_centavos),
+        moedaSemQuebra(resumo.total_descontos_centavos),
       ],
-      ['Comissão da loja', formatarMoeda(resumo.total_loja_centavos)],
-      ['A receber (repasse)', formatarMoeda(resumo.total_repasse_centavos)],
+      ['Comissão da loja', moedaSemQuebra(resumo.total_loja_centavos)],
+      [
+        'A receber pela cliente (repasse)',
+        moedaSemQuebra(resumo.total_repasse_centavos),
+      ],
     ],
     styles: ESTILOS_TABELA,
     headStyles: estiloCabecalhoTabela(),
@@ -116,10 +172,23 @@ export async function exportarConsignacaoPdf(
   doc.setFontSize(11)
   doc.text('Vendas no período', 14, inicioTabela)
 
+  const totalValor = dados.itens.reduce(
+    (total, item) => total + item.valor_centavos,
+    0,
+  )
+  const totalLoja = dados.itens.reduce(
+    (total, item) => total + item.loja_centavos,
+    0,
+  )
+  const totalRepasse = dados.itens.reduce(
+    (total, item) => total + item.repasse_centavos,
+    0,
+  )
+
   autoTable(doc, {
     startY: inicioTabela + 4,
     theme: 'grid',
-    head: [['Data', 'Peça', 'Valor', 'Loja', 'Repasse', 'Acumulado']],
+    head: [['Data', 'Peça', 'Valor', 'Loja', 'Repasse']],
     body:
       dados.itens.length > 0
         ? dados.itens.map((item) => [
@@ -130,27 +199,110 @@ export async function exportarConsignacaoPdf(
                 ? ` · Promo ${rotuloDesconto(item)}`
                 : '') +
               ')',
-            `${formatarMoeda(item.valor_centavos)}` +
+            `${moedaSemQuebra(item.valor_centavos)}` +
               (item.desconto_centavos > 0
-                ? `\n(de ${formatarMoeda(item.valor_original_centavos)})`
+                ? `\n(de ${moedaSemQuebra(item.valor_original_centavos)})`
                 : ''),
-            formatarMoeda(item.loja_centavos),
-            formatarMoeda(item.repasse_centavos),
-            formatarMoeda(item.acumulado_repasse_centavos),
+            moedaSemQuebra(item.loja_centavos),
+            moedaSemQuebra(item.repasse_centavos),
           ])
-        : [['—', 'Nenhuma venda no período', '', '', '', '']],
+        : [['—', 'Nenhuma venda no período', '', '', '']],
+    foot: [
+      [
+        {
+          content: 'TOTAL · Repasse a receber pela cliente',
+          colSpan: 2,
+          styles: { halign: 'left', textColor: PDF_CORES.gold },
+        },
+        {
+          content: moedaSemQuebra(totalValor),
+          styles: { halign: 'right' },
+        },
+        {
+          content: moedaSemQuebra(totalLoja),
+          styles: { halign: 'right' },
+        },
+        {
+          content: moedaSemQuebra(totalRepasse),
+          styles: {
+            halign: 'right',
+            fillColor: PDF_CORES.gold,
+            textColor: PDF_CORES.seed,
+          },
+        },
+      ],
+    ],
+    showFoot: 'lastPage',
+    willDrawPage: (dadosPagina) => {
+      if (dadosPagina.pageNumber > 1) {
+        desenharMarcaDagua(doc, marcaDagua)
+      }
+    },
     styles: ESTILOS_TABELA,
     headStyles: estiloCabecalhoTabela(),
+    footStyles: {
+      fillColor: PDF_CORES.seed,
+      textColor: PDF_CORES.cream,
+      fontStyle: 'bold',
+      fontSize: 8.5,
+    },
     columnStyles: {
       0: { cellWidth: 20 },
-      1: { cellWidth: 66 },
-      2: { cellWidth: 27, halign: 'right' },
-      3: { cellWidth: 22, halign: 'right' },
-      4: { cellWidth: 22, halign: 'right' },
-      5: { cellWidth: 25, halign: 'right' },
+      1: { cellWidth: 88 },
+      2: { cellWidth: 26, halign: 'right' },
+      3: { cellWidth: 23, halign: 'right' },
+      4: { cellWidth: 25, halign: 'right' },
     },
     alternateRowStyles: ESTILOS_ALTERNADOS,
   })
+
+  const larguraPagina = doc.internal.pageSize.getWidth()
+  const alturaPagina = doc.internal.pageSize.getHeight()
+  let yMensagem = finalYDoDoc(doc) + 7
+  if (yMensagem > alturaPagina - 24) {
+    doc.addPage('a4')
+    desenharMarcaDagua(doc, marcaDagua)
+    yMensagem = 22
+  }
+
+  const prefixo = 'Caro cliente, seu repasse será '
+  const valorRepasse = `${moedaSemQuebra(totalRepasse)}.`
+
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(9.5)
+  const larguraPrefixo = doc.getTextWidth(prefixo)
+
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(11)
+  const larguraValor = doc.getTextWidth(valorRepasse)
+  const larguraTexto = larguraPrefixo + larguraValor
+  const larguraQuadro = Math.min(larguraTexto + 12, larguraPagina - 28)
+  const alturaQuadro = 9
+  const inicioX = (larguraPagina - larguraTexto) / 2
+  const inicioQuadro = (larguraPagina - larguraQuadro) / 2
+
+  doc.setFillColor(...PDF_CORES.seed)
+  doc.setDrawColor(...PDF_CORES.gold)
+  doc.setLineWidth(0.5)
+  doc.roundedRect(
+    inicioQuadro,
+    yMensagem - 3.7,
+    larguraQuadro,
+    alturaQuadro,
+    2,
+    2,
+    'FD',
+  )
+
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(9.5)
+  doc.setTextColor(...PDF_CORES.cream)
+  doc.text(prefixo, inicioX, yMensagem + 2)
+
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(11)
+  doc.setTextColor(...PDF_CORES.gold)
+  doc.text(valorRepasse, inicioX + larguraPrefixo, yMensagem + 2)
 
   desenharRodape(doc)
   doc.save(
