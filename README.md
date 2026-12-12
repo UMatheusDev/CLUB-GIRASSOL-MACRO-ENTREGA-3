@@ -22,7 +22,7 @@ ClubGirassol/
 │   ├── app/
 │   │   ├── api/            # blueprints e rotas REST
 │   │   ├── core/           # núcleo da aplicação (reservado)
-│   │   ├── models/         # modelos SQLAlchemy (vazio por enquanto)
+│   │   ├── models/         # modelos SQLAlchemy
 │   │   ├── repositories/   # acesso a dados
 │   │   ├── services/       # regras de negócio
 │   │   └── utils/
@@ -172,3 +172,103 @@ DATABASE_URL=sqlite:///../club_girassol_demo.db
 Depois execute o backend normalmente (`python run.py` ou `.\dev.ps1`). O arquivo
 `club_girassol_demo.db` é ignorado pelo Git e pode ser apagado a qualquer momento
 para reiniciar a demonstração. Nenhuma foto real de cliente é utilizada pelo seed.
+
+## Aplicação Implantada e Acesso
+
+O sistema é servido pelo próprio Flask/Waitress: API e build React usam a mesma porta.
+
+| Ambiente | Endereço | Observação |
+| --- | --- | --- |
+| Produção self-hosted | `http://100.122.174.74:5050` | Samsung Galaxy A71 · Termux + Tailscale. O aparelho e a tailnet precisam estar ativos. |
+| Avaliação local | `http://127.0.0.1:5050` | Use quando o servidor estiver rodando na mesma máquina. |
+| Banco de demonstração | `professor` / `professor123` | Credenciais do seed fictício; não use no banco real. |
+
+- O ambiente de produção usa o banco real `backend/instance/club_girassol.db`, que não é versionado.
+- Para avaliação com dados fictícios, use o seed e um banco separado.
+- A disponibilidade do Galaxy A71 depende de o Termux, o Waitress e o Tailscale estarem ativos.
+
+Validação local realizada em 12/12/2026 com o build atual e banco fictício:
+`/api/health` OK, login do professor OK, Dashboard com 4 vendas no mês, 24 peças listadas e SPA respondendo HTTP 200.
+
+## Implantação no Servidor (Termux / Linux)
+
+O pacote de atualização deve preservar `backend/instance/`, `backend/.env`, `backups/`
+e `storage/`. Nunca copie o banco de produção por cima de um ambiente de demonstração.
+
+```bash
+# No servidor, dentro da pasta do projeto
+cd backend
+python -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+
+# O build do frontend deve estar em frontend/dist
+# Para gerar em outro computador: cd frontend && npm ci && npm run build
+
+# .env de produção (nunca versionar)
+# FLASK_HOST=0.0.0.0
+# FLASK_PORT=5050
+# WAITRESS_THREADS=8
+# SECRET_KEY=<chave-forte>
+# JWT_SECRET_KEY=<chave-forte>
+
+python wsgi.py
+```
+
+No Termux, instale as dependências do sistema conforme o ambiente disponível
+(`pkg install python nodejs-lts`), mantenha o build em `frontend/dist` e execute
+`python wsgi.py` a partir de `backend/`. O `wsgi.py` força `APP_ENV=production` e
+recusa iniciar com chaves padrão ou fracas.
+
+### Windows
+
+```powershell
+backend\.venv\Scripts\Activate.ps1
+python backend\wsgi.py
+```
+
+Ou use os scripts de operação em `scripts/windows/`.
+
+### Tailscale
+
+1. Instale o Tailscale no servidor e entre na mesma tailnet do avaliador.
+2. Descubra o IP com `tailscale ip -4`.
+3. Libere a porta configurada em `FLASK_PORT` (padrão `5050`).
+4. Acesse `http://<ip-tailscale>:5050` a partir de um dispositivo autorizado.
+
+## Manutenção
+
+### Rotina de atualização
+
+1. Gere um backup pela tela **Backups** ou pelo CLI.
+2. Pare o servidor.
+3. Atualize o código e o `frontend/dist` sem tocar em `backend/instance/`.
+4. Rode `pytest` e `npm run build` no ambiente de preparação.
+5. Reinicie o servidor e valide login, Dashboard, PDV e Relatórios.
+
+### Banco e backups
+
+- Banco de produção: `backend/instance/club_girassol.db`.
+- Backups locais: `backups/`; retenção de 3 manuais e 3 automáticos, com segurança preservada.
+- Restauração: use a tela **Backups** e confirme com `RESTAURAR`.
+- Nunca versione banco, `.env`, fotos de clientes, backups ou credenciais.
+
+### Testes e build
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest
+
+cd ..\frontend
+npm run lint
+npm run build
+```
+
+## Documentação da Entrega
+
+- [Manual do Usuário](Manual_do_Usuario.pdf) — fluxos de uso, módulos e demonstração.
+- [Relatório de Utilização de IA](Relatorio_de_Utilizacao_de_IA.pdf) — ferramentas, prompts, decisões e supervisão humana.
+- [Plano e Casos de Teste](TestCasePlan.md) — casos, evidências e defeitos corrigidos.
+- [Plano de Testes em PDF](atividade/TestCasePlan.pdf).
+- [Manual de operação e recuperação](docs/manual_operacao_producao.md).
+- [Auditoria da migração legada](docs/auditoria_migracao_legado.md).
