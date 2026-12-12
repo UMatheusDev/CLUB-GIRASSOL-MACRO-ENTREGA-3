@@ -1,0 +1,57 @@
+CLUB GIRASSOL — DEMONSTRAÇÃO LOCAL NO macOS
+===========================================
+
+Este pacote permite testar o Club Girassol no próprio Mac, em localhost, sem
+depender de servidor externo, internet ou do computador de outra pessoa.
+
+COMO EXECUTAR
+-------------
+1. Extraia o ZIP em uma pasta de sua escolha.
+2. Clique com o botão direito em "Iniciar_Club_Girassol_Demo.command" e escolha
+   "Abrir". Na primeira vez, o macOS pode pedir confirmação porque o executável
+   não é assinado.
+3. O Terminal abrirá e o navegador irá para http://127.0.0.1:5050
+4. Login:
+   usuário: professor
+   senha:   professor123
+
+Não é necessário instalar Python, Node.js, banco de dados ou servidor.
+
+SE O macOS BLOQUEAR O EXECUTÁVEL
+--------------------------------
+O pacote não possui assinatura/notarização Apple. Se o sistema bloquear:
+- clique com o botão direito no arquivo .command e escolha "Abrir"; ou
+- abra o Terminal na pasta e execute:
+  xattr -dr com.apple.quarantine .
+  chmod +x Iniciar_Club_Girassol_Demo.command Resetar_Dados_Demo.command ClubGirassol_Demo
+  ./Iniciar_Club_Girassol_Demo.command
+
+Execute apenas se confiar na origem do arquivo.
+
+DADOS DA DEMONSTRAÇÃO
+---------------------
+- 6 consignantes fictícios
+- 24 peças fictícias
+- 5 vendas fictícias, com itens e pagamentos
+- Nenhuma foto real de cliente
+- Nenhum dado do banco de produção
+
+O banco usado é demo_data/club_girassol_demo.db. Ele é criado automaticamente
+na primeira execução a partir de demo_data/club_girassol_demo_template.db.
+
+COMO ENCERRAR
+-------------
+Feche a janela do Terminal ou pressione Ctrl+C.
+
+COMO RESETAR OS DADOS
+---------------------
+1. Feche o aplicativo.
+2. Execute "Resetar_Dados_Demo.command".
+3. Inicie novamente.
+
+SEGURANÇA
+---------
+A demonstração usa apenas dados fictícios e escuta somente em 127.0.0.1.
+Nenhum dado real de cliente ou do sistema em produção é incluído no pacote.
+
+Versão: 1.0 · 12/12/2026
