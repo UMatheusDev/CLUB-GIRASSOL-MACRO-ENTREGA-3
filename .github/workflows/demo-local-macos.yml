@@ -80,6 +80,23 @@ jobs:
           cp scripts/demo_local/Resetar_Dados_Demo.command "$APP/"
           chmod +x "$APP/ClubGirassol_Demo" "$APP/Iniciar_Club_Girassol_Demo.command" "$APP/Resetar_Dados_Demo.command"
 
+      - name: Corrigir libssl do cryptography no macOS Intel
+        if: matrix.arch == 'x64'
+        run: |
+          APP="dist_demo/ClubGirassol_Demo"
+          RUST=$(find "$APP/_internal" -name '_rust.abi3.so' | head -n1)
+          echo "rust=$RUST"
+          otool -L "$RUST" || true
+          for prefix in /usr/local/opt/openssl@3 /opt/homebrew/opt/openssl@3; do
+            if [ -f "$prefix/lib/libssl.3.dylib" ]; then
+              cp -f "$prefix/lib/libssl.3.dylib" "$APP/_internal/"
+              if [ -f "$prefix/lib/libcrypto.3.dylib" ]; then
+                cp -f "$prefix/lib/libcrypto.3.dylib" "$APP/_internal/"
+              fi
+              echo "libssl substituida de $prefix"
+            fi
+          done
+
       - name: Smoke test da demonstração macOS
         run: |
           APP="dist_demo/ClubGirassol_Demo"
