@@ -5,6 +5,22 @@ Sistema de gestão para brechó com consignação de roupas e acessórios.
 > **Estado atual:** sistema funcional com autenticação, consignantes, peças, PDV,
 > relatórios/PDF, backups e ambiente de demonstração com dados fictícios.
 
+## Demonstração local para avaliação
+
+Para testar o sistema sem depender de servidor externo, baixe o pacote do seu sistema:
+
+- **Windows 10/11 x64:** [ClubGirassol_Demo_Local_Windows.zip](https://github.com/UMatheusDev/CLUB-GIRASSOL-MACRO-ENTREGA-3/releases/download/demo-local-v1/ClubGirassol_Demo_Local_Windows.zip)
+- **macOS Apple Silicon:** [ClubGirassol_Demo_macOS_arm64.zip](https://github.com/UMatheusDev/CLUB-GIRASSOL-MACRO-ENTREGA-3/releases/download/demo-local-v1/ClubGirassol_Demo_macOS_arm64.zip)
+- **macOS Intel:** [ClubGirassol_Demo_macOS_x64.zip](https://github.com/UMatheusDev/CLUB-GIRASSOL-MACRO-ENTREGA-3/releases/download/demo-local-v1/ClubGirassol_Demo_macOS_x64.zip)
+
+Extraia o ZIP e execute:
+
+- Windows: `Iniciar_Club_Girassol_Demo.bat`
+- macOS: clique com o botão direito em `Iniciar_Club_Girassol_Demo.command` e escolha **Abrir**
+
+O sistema abre em `http://127.0.0.1:5050` com o login **professor / professor123**.
+Não é necessário instalar Python, Node.js ou banco de dados. Todos os dados são fictícios.
+
 ## Stack
 
 | Camada | Tecnologia |
