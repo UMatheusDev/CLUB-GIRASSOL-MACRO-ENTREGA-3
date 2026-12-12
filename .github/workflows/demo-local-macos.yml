@@ -59,7 +59,7 @@ jobs:
             --noconfirm --clean --onedir \
             --name ClubGirassol_Demo \
             --paths backend \
-            --add-data "frontend/dist:frontend_dist" \
+            --add-data "$GITHUB_WORKSPACE/frontend/dist:frontend_dist" \
             --add-data "$RUNNER_TEMP/demo_data/club_girassol_demo_template.db:demo_data" \
             --collect-submodules googleapiclient \
             --collect-data googleapiclient \
