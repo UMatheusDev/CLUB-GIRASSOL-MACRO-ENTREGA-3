@@ -80,6 +80,42 @@ jobs:
           cp scripts/demo_local/Resetar_Dados_Demo.command "$APP/"
           chmod +x "$APP/ClubGirassol_Demo" "$APP/Iniciar_Club_Girassol_Demo.command" "$APP/Resetar_Dados_Demo.command"
 
+      - name: Smoke test da demonstração macOS
+        run: |
+          APP="dist_demo/ClubGirassol_Demo"
+          export BROWSER=true
+          "$APP/ClubGirassol_Demo" > demo_smoke.log 2>&1 &
+          APP_PID=$!
+          cleanup() {
+            kill "$APP_PID" 2>/dev/null || true
+            wait "$APP_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5050/api/health >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          if ! curl -fsS http://127.0.0.1:5050/api/health; then
+            cat demo_smoke.log
+            exit 1
+          fi
+          LOGIN=$(curl -fsS -X POST http://127.0.0.1:5050/api/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"professor","password":"professor123"}')
+          TOKEN=$(printf '%s' "$LOGIN" | python -c 'import json,sys; print(json.load(sys.stdin)["data"]["access_token"])')
+          curl -fsS -H "Authorization: Bearer $TOKEN" http://127.0.0.1:5050/api/pecas \
+            | python -c 'import json,sys; dados=json.load(sys.stdin)["data"]; assert len(dados) == 24, len(dados); print("pecas", len(dados))'
+          curl -fsS -o /dev/null -w 'spa=%{http_code}\n' http://127.0.0.1:5050/
+          cleanup
+          trap - EXIT
+          rm -f "$APP/demo_data/club_girassol_demo.db" \
+                "$APP/demo_data/club_girassol_demo.db-wal" \
+                "$APP/demo_data/club_girassol_demo.db-shm" \
+                "$APP/demo_data/.demo_secrets.json"
+          rm -rf "$APP/demo_data/storage" "$APP/demo_data/backups"
+
       - name: Criar ZIP macOS
         run: |
           ditto -c -k --sequesterRsrc --keepParent \
